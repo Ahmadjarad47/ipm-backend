@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Events;
 using Ipm.Application.Features.Activity.Notifications.Common;
@@ -143,8 +144,9 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
     public Task Handle(DelegationCreated e, CancellationToken ct) => RunAsync(async (db, emit) =>
     {
         var from = await db.Users.AsNoTracking().Where(u => u.Id == e.FromUserId).Select(u => u.Name).SingleOrDefaultAsync(ct) ?? string.Empty;
+        var body = string.Create(CultureInfo.InvariantCulture, $"{from}: {e.From:yyyy-MM-dd} ← {e.To:yyyy-MM-dd}");
         await emit.EmitAsync(
-            NotificationKinds.ApprovalDelegated, [e.ToUserId], "فُوّضت إليك صلاحية الموافقة", $"{from}: {e.From:yyyy-MM-dd} ← {e.To:yyyy-MM-dd}", "/approvals", null, "delegation", e.DelegationId, ct);
+            NotificationKinds.ApprovalDelegated, [e.ToUserId], "فُوّضت إليك صلاحية الموافقة", body, "/approvals", null, "delegation", e.DelegationId, ct);
     }, ct);
 
     public Task Handle(PullRequestMerged e, CancellationToken ct) => RunAsync(async (db, emit) =>

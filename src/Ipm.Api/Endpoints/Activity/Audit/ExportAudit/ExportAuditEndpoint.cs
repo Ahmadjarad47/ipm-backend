@@ -43,7 +43,8 @@ internal sealed class ExportAuditEndpoint : IEndpoint
                 }
 
                 http.Response.ContentType = "text/csv; charset=utf-8";
-                http.Response.Headers.ContentDisposition = $"attachment; filename=\"audit-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv\"";
+                var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                http.Response.Headers.ContentDisposition = $"attachment; filename=\"audit-{stamp}.csv\"";
                 await using var writer = new StreamWriter(http.Response.Body, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), leaveOpen: true);
                 await writer.WriteLineAsync(string.Join(',', Header));
                 await foreach (var e in result.Value.Rows.WithCancellation(ct))

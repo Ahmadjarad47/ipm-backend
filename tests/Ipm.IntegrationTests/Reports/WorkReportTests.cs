@@ -14,7 +14,9 @@ public sealed class WorkReportTests(ApiFactory factory)
     private const string ItemsSheet = "الأعمال";
     private const string SummarySheet = "الملخص";
 
-    private static string Around => $"from={DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-2)):yyyy-MM-dd}&to={DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)):yyyy-MM-dd}";
+    private static string Around => string.Create(
+        System.Globalization.CultureInfo.InvariantCulture,
+        $"from={DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-2)):yyyy-MM-dd}&to={DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)):yyyy-MM-dd}");
 
     private static async Task<XLWorkbook> OpenAsync(HttpResponseMessage response)
     {

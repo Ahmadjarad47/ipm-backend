@@ -1,3 +1,4 @@
+using System.Globalization;
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
@@ -147,6 +148,7 @@ internal sealed class GetWorkReportQueryHandler(IApplicationDbContext db, IUserC
             .ToList();
 
         var report = new WorkReportData(query.From, query.To, today, personName, summaries, [.. lines.Select(l => l.Row)]);
-        return new WorkReportFile($"report-{query.From:yyyyMMdd}-{query.To:yyyyMMdd}.xlsx", writer.Write(report));
+        var fileName = string.Create(CultureInfo.InvariantCulture, $"report-{query.From:yyyyMMdd}-{query.To:yyyyMMdd}.xlsx");
+        return new WorkReportFile(fileName, writer.Write(report));
     }
 }

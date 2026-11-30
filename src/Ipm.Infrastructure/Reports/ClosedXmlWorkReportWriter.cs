@@ -61,7 +61,7 @@ internal sealed class ClosedXmlWorkReportWriter : IWorkReportWriter
         // Meta block: muted label cell, value spanning the rest of the row.
         (string Label, string Value)[] meta =
         [
-            ("الفترة", $"{report.From:yyyy-MM-dd}  ←  {report.To:yyyy-MM-dd}"),
+            ("الفترة", string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{report.From:yyyy-MM-dd}  ←  {report.To:yyyy-MM-dd}")),
             ("الشخص", Safe(report.PersonName ?? "كل المكلَّفين")),
             ("تاريخ الإصدار", report.GeneratedOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)),
         ];
