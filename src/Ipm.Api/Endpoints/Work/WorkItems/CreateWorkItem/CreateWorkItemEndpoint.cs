@@ -12,9 +12,9 @@ internal sealed class CreateWorkItemEndpoint : IEndpoint
                 (await sender.Send(
                     new CreateWorkItemCommand(
                         r.ProjectId, r.TypeId, r.Title, r.Description ?? string.Empty, r.Priority ?? Priority.Medium, r.StartDate, r.DueDate,
-                        r.AssigneeIds ?? [], r.ParentId, r.Fields), ct))
+                        r.AssigneeIds ?? [], r.ParentId, r.Fields, r.AssigneeDepartments), ct))
                     .ToCreatedETagResult(response, i => i.Version, i => $"/api/v1/work-items/{i.Id}"))
             .WithTags(WorkTags.WorkItems)
             .WithSummary("إنشاء عمل")
-            .WithDescription("بصلاحية tasks.create داخل المشروع (و tasks.assign إذا فيه مسؤولين). الحالة دايماً الابتدائية لسير العمل، والرقم التالي من 101 (ERP-101). النوع لازم يكون مفعّلاً ومسموحاً بالمشروع، والحقول المخصصة بتتحقق بتعريف النوع.");
+            .WithDescription("بصلاحية tasks.create داخل المشروع (و tasks.assign إذا فيه مسؤولين). الحالة دايماً الابتدائية لسير العمل، والرقم التالي من 101 (ERP-101). النوع لازم يكون مفعّلاً ومسموحاً بالمشروع، والحقول المخصصة بتتحقق بتعريف النوع. assigneeDepartments اختياري: [{userId, departmentId}]، وكل مسؤول إله مدخل لازم يكون بهالقسم وهو مفعّل (400).");
 }

@@ -67,22 +67,23 @@
 | `GET /work-items` | `tasks.view` (بالمشاريع المرئية) | ترقيم + فلاتر ← عناصر | الفلاتر: `projectId` `typeId` `statusId` `priority` `assigneeId` `unassigned` `parentId` `hasChildren` `q` (عنوان/ref) `overdue` `includeArchived` `createdFrom/To` `dueFrom/To`؛ الترتيب: `ref` `title` `priority` `dueDate` `status` `type` `createdAt` |
 | `GET /work-items/board` | `tasks.view` | `?projectId=` ← عناصر خفيفة | R11 |
 | `GET /work-items/{id}` | `tasks.view` | ← العنصر كامل | ETag |
-| `POST /work-items` | `tasks.create` (+ `tasks.assign` إذا فيه مسؤولين) | `{ projectId, typeId, title, description?, priority?, startDate?, dueDate?, assigneeIds?, parentId?, fields? }` ← 201 | R1، R4–R6 |
-| `PUT /work-items/{id}` | `tasks.edit` / `tasks.assign` | `{ title, description, priority, startDate, dueDate, assigneeIds, fields, statusId?, typeId?, parentId? }` | If-Match؛ R2؛ الثلاثة الأخيرة مجرد فحص (غير المختلفة بتنقبل) |
+| `POST /work-items` | `tasks.create` (+ `tasks.assign` إذا فيه مسؤولين) | `{ projectId, typeId, title, description?, priority?, startDate?, dueDate?, assigneeIds?, parentId?, fields?, assigneeDepartments? }` ← 201 | R1، R4–R6؛ الجزء 12 R7 |
+| `PUT /work-items/{id}` | `tasks.edit` / `tasks.assign` | `{ title, description, priority, startDate, dueDate, assigneeIds, fields, statusId?, typeId?, parentId?, assigneeDepartments? }` | If-Match؛ R2؛ الجزء 12 R7؛ الثلاثة الأخيرة مجرد فحص (غير المختلفة بتنقبل) |
 | `DELETE /work-items/{id}` | `tasks.delete` | 204 | If-Match؛ R3 (أرشفة) |
 | `PUT /work-items/{id}/parent` | `tasks.edit` | `{ parentId: Guid? }` | If-Match؛ R6 |
 | `POST /work-items/{id}/transition` | `workflow.transition` | `{ toStatusId, comment? }` | If-Match؛ R7، R8 |
 | `POST /work-items/{id}/close` | `workflow.transition` | `{ toStatusId?, comment? }` | If-Match؛ R9 |
 | `POST /work-items/{id}/reopen` | `workflow.transition` | `{ toStatusId?, comment }` | If-Match؛ R9 |
 | `GET /work-items/{id}/status-history` | `tasks.view` | ترقيم ← `[{ at, fromStatusId, toStatusId, actorId, actorName, comment, approvalOverridden }]` | الأحدث أولاً |
+| `GET /work-items/{id}/assignments` | `tasks.view` | ← `[{ id, userId, departmentId, assignedAt, assignedBy, unassignedAt, unassignedBy }]` | الجزء 12، الأحدث أولاً |
 | `POST /work-items/{id}/type-change/check` | `workitem.types.manage` | `{ typeId }` ← `{ conflicts: [...] }` | R10 (للقراءة فقط) |
 | `POST /work-items/{id}/type-change` | `workitem.types.manage` | `{ typeId }` | If-Match؛ R10 |
-| `POST /work-items/bulk` | حسب كل إجراء | `{ ids[], action: { kind, … } }` ← `[{ id, ref, ok, message }]` | R12 |
+| `POST /work-items/bulk` | حسب كل إجراء | `{ ids[], action: { kind, … } }` ← `[{ id, ref, ok, message }]` | R12؛ `assign` بياخد `assigneeDepartments?` |
 | `GET /work-item-types/{id}/impact` | `workitem.types.manage` | ← `{ items, projects, workflows, asDefaultIn:[{id,name}] }` | R15 |
 | `GET /statuses/{id}/impact` | `statuses.manage` | ← نفس الشكل | R15 |
 
 وبيتغيّر رد **المشروع** (إضافة فقط): `progress { percent, doneLeaves, countedLeaves, rule }` و`workItemCount` و`overdueCount` (R13).
-شكل العنصر: `{ id, ref, projectId, typeId, title, description, statusId, priority, assigneeIds, startDate, dueDate, parentId, fields, archived, createdBy, createdAt, version }`.
+شكل العنصر: `{ id, ref, projectId, typeId, title, description, statusId, priority, assigneeIds, startDate, dueDate, parentId, fields, archived, createdBy, createdAt, completedAt, version }`.
 الأخطاء problem+json بالعربي بالصيغة المتفق عليها بالجزء 00. التواريخ `yyyy-MM-dd`، والأولوية kebab-case بالـ JSON.
 
 ## 6. البيانات الأولية
@@ -152,3 +153,4 @@
 11. **اختبار من الجزء 04:** «تغيير الأنواع المسموحة يحتاج الصلاحية» كان بيضيّق أنواع ERP، ومع حماية R14 صار مرفوضاً لأن ERP فيه عناصر من كل الأنواع، فانتقل لمشروع جديد بدون عناصر.
 12. **الـ seed:** معرّفات العناصر ثابتة (`…-8009-…`)، بتنزرع بالتطوير فقط، وبحالتها النهائية (بدون سجل حالة).
 13. **الصلاحيات الافتراضية:** تغيير النوع بيحتاج `workitem.types.manage` بالمشروع، ودور «مدير مشروع» الافتراضي ما بيملكها، فهو لمدير النظام أو لدور مخصص.
+14. **الأقسام ([الجزء 12](12-departments.md)):** `assigneeDepartments: [{ userId, departmentId }]` اختياري بالإنشاء والتعديل والتكليف الجماعي (400 `WorkItem.AssigneeNotInDepartment` / `WorkItem.AssigneeDepartmentsInvalid`)، وكل تغيير بالمكلَّفين بينحفظ بسجل التكليف، والرد فيه `completedAt`.

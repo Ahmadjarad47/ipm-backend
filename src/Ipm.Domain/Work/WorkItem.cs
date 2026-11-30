@@ -54,6 +54,9 @@ public sealed class WorkItem : AuditableEntity, IAuditSubject
 
     public bool IsArchived { get; private set; }
 
+    /// <summary>When the item reached a status of the done category; null while it is in any other one (spec 12 R10).</summary>
+    public DateTimeOffset? CompletedAt { get; private set; }
+
     /// <summary>The ref of an item: the project code, a dash, and the number.</summary>
     public static string MakeRef(string projectCode, int number) => $"{projectCode}-{number}";
 
@@ -131,11 +134,15 @@ public sealed class WorkItem : AuditableEntity, IAuditSubject
     /// <summary>R3: the handler checks that no active children are left.</summary>
     public void Archive() => IsArchived = true;
 
-    /// <summary>R7: the only way the status changes. The workflow rules are checked by the handler.</summary>
-    public void MoveTo(Guid statusId)
+    /// <summary>
+    /// R7: the only way the status changes. The workflow rules are checked by the handler. <paramref name="category"/> is the one of the new
+    /// status: reaching done keeps the first completion time, any other category clears it (spec 12 R10).
+    /// </summary>
+    public void MoveTo(Guid statusId, StatusCategory category, DateTimeOffset at)
     {
         var from = StatusId;
         StatusId = statusId;
+        CompletedAt = category == StatusCategory.Done ? CompletedAt ?? at : null;
         if (from != statusId)
         {
             RaiseDomainEvent(new Ipm.Domain.Activity.Events.WorkItemStatusChanged(Id, ProjectId, Ref, Title, from, statusId));

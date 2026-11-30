@@ -101,7 +101,8 @@ internal sealed class BulkUpdateWorkItemsCommandHandler(
         switch (action.Kind)
         {
             case "assign":
-                var assignees = await WorkItemChecks.EnsureAssigneesAsync(db, project, action.AssigneeIds ?? [], item.AssigneeIds, cancellationToken);
+                var assignees = await WorkItemChecks.EnsureAssigneesAsync(
+                    db, project, action.AssigneeIds ?? [], item.AssigneeIds, cancellationToken, action.AssigneeDepartments);
                 if (assignees.IsFailure)
                 {
                     return assignees;

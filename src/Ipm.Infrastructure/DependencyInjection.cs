@@ -60,11 +60,13 @@ public static class DependencyInjection
     private static void AddPersistence(IServiceCollection services, string connectionString)
     {
         services.AddScoped<DomainEventsDispatcher>();
+        services.AddScoped<WorkItemAssignmentInterceptor>();
         services.AddScoped<AuditableEntityInterceptor>();
         services.AddScoped<AuditLogInterceptor>();
         services.AddScoped<DomainEventsInterceptor>();
 
-        // Interceptor order matters: stamp created/updated first, then audit (so "after" includes the stamps).
+        // Interceptor order matters: write the assignment history first (so its rows are stamped and audited too), then stamp
+        // created/updated, then audit (so "after" includes the stamps).
         services.AddDbContext<ApplicationDbContext>((sp, options) => options
             .UseNpgsql(connectionString, npgsql =>
             {
@@ -73,6 +75,7 @@ public static class DependencyInjection
             })
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(
+                sp.GetRequiredService<WorkItemAssignmentInterceptor>(),
                 sp.GetRequiredService<AuditableEntityInterceptor>(),
                 sp.GetRequiredService<AuditLogInterceptor>(),
                 sp.GetRequiredService<DomainEventsInterceptor>()));
@@ -85,6 +88,7 @@ public static class DependencyInjection
         services.AddHostedService<SettingsRefresher>();
         services.AddScoped<Ipm.Application.Abstractions.Auditing.IAuditFeed, AuditFeed>();
         services.AddScoped<IWorkItemNumbering, WorkItemNumbering>();
+        services.AddScoped<IDepartmentLocks, DepartmentLocks>();
     }
 
     /// <summary>What every installation needs (built-in roles, the administrator) and, with <c>Seed:Demo</c>, demo data. One seeder per part, in dependency order.</summary>

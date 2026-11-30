@@ -14,4 +14,5 @@ public static class Schemas
     public const string Approvals = "approvals";
     public const string Git = "git";
     public const string Activity = "activity";
+    public const string Organization = "org";
 }

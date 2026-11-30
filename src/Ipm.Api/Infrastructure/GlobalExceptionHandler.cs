@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Ipm.Application.Common.Exceptions;
 using Ipm.Domain.Common;
+using Ipm.Domain.Organization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,8 @@ public sealed partial class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
+    private const string DepartmentNameIndex = "ix_departments_normalized_name";
+
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         ProblemDetails problem = exception switch
@@ -35,6 +38,17 @@ public sealed partial class GlobalExceptionHandler(
                 Status = StatusCodes.Status412PreconditionFailed,
                 Detail = Error.StaleVersion.Description,
                 Extensions = { ["code"] = Error.StaleVersion.Code },
+            },
+
+            // Two requests racing for one department name (spec 12 R2): the same answer as the handler check.
+            DbUpdateException
+            {
+                InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: DepartmentNameIndex },
+            } => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Detail = DepartmentErrors.NameTaken.Description,
+                Extensions = { ["code"] = DepartmentErrors.NameTaken.Code },
             },
 
             // Handlers check uniqueness first; this only catches two requests racing for the same code.

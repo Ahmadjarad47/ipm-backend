@@ -1,6 +1,8 @@
+using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
 using Ipm.Application.Features.Identity.Users.Common;
+using Ipm.Application.Features.Organization.Departments.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -8,10 +10,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Identity.Users.Commands.UpdateUser;
 
-internal sealed class UpdateUserCommandHandler(UserManager<User> users, IApplicationDbContext db, IUnitOfWork unitOfWork)
+internal sealed class UpdateUserCommandHandler(
+    UserManager<User> users, IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IDepartmentLocks locks,
+    TimeProvider time)
     : ICommandHandler<UpdateUserCommand, UserResponse>
 {
-    public async ValueTask<Result<UserResponse>> Handle(UpdateUserCommand command, CancellationToken cancellationToken)
+    // A request that names a department holds it until the save, so it cannot be deactivated while the user moves into it.
+    public async ValueTask<Result<UserResponse>> Handle(UpdateUserCommand command, CancellationToken cancellationToken) =>
+        command.DepartmentId is { } departmentId
+            ? await locks.ForMembershipAsync(departmentId, token => UpdateAsync(command, token), cancellationToken)
+            : await UpdateAsync(command, cancellationToken);
+
+    private async Task<Result<UserResponse>> UpdateAsync(UpdateUserCommand command, CancellationToken cancellationToken)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == command.Id, cancellationToken);
         if (user is null)
@@ -34,6 +44,15 @@ internal sealed class UpdateUserCommandHandler(UserManager<User> users, IApplica
         if (manager.IsFailure)
         {
             return manager.Error; // R14
+        }
+
+        if (command.DepartmentId is { } departmentId)
+        {
+            var moved = await DepartmentTransfers.MoveAsync(db, user, departmentId, currentUser.UserId, time.GetUtcNow(), cancellationToken);
+            if (moved.IsFailure)
+            {
+                return moved.Error; // spec 12 R1, R4
+            }
         }
 
         user.UpdateProfile(command.Name, command.Email, normalizedEmail, command.Title, command.ManagerId);

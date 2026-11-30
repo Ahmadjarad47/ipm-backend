@@ -4,8 +4,10 @@ namespace Ipm.Domain.UnitTests.Identity;
 
 public sealed class UserTests
 {
+    private static readonly Guid Department = Guid.CreateVersion7();
+
     private static User NewUser(params Guid[] roles) =>
-        User.Create(" Khaled ", "KHALED", " خالد ", " k@x.io ", "K@X.IO", " مدير ", null, roles);
+        User.Create(" Khaled ", "KHALED", " خالد ", " k@x.io ", "K@X.IO", " مدير ", null, roles, Department);
 
     [Fact]
     public void Create_normalizes_the_text_fields_and_lowercases_the_username()
@@ -19,6 +21,18 @@ public sealed class UserTests
         Assert.True(user.IsActive);
         Assert.Equal(7, user.Id.Version);
         Assert.NotNull(user.SecurityStamp);
+    }
+
+    [Fact]
+    public void Spec12_R5_moving_to_another_department_says_whether_anything_changed()
+    {
+        var user = NewUser();
+        var other = Guid.CreateVersion7();
+
+        Assert.Equal(Department, user.DepartmentId);
+        Assert.False(user.MoveToDepartment(Department));
+        Assert.True(user.MoveToDepartment(other));
+        Assert.Equal(other, user.DepartmentId);
     }
 
     [Fact]

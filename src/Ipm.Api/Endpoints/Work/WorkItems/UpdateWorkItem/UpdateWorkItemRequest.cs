@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Work;
 
 namespace Ipm.Api.Endpoints.Work.WorkItems.UpdateWorkItem;
@@ -13,4 +14,5 @@ public sealed record UpdateWorkItemRequest(
     Dictionary<string, JsonElement>? Fields,
     Guid? StatusId,
     Guid? TypeId,
-    Guid? ParentId);
+    Guid? ParentId,
+    IReadOnlyList<AssigneeDepartment>? AssigneeDepartments = null);

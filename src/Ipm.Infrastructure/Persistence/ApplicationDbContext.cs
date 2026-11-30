@@ -5,6 +5,7 @@ using Ipm.Domain.Common;
 using Ipm.Domain.Config;
 using Ipm.Domain.Git;
 using Ipm.Domain.Identity;
+using Ipm.Domain.Organization;
 using Ipm.Domain.Projects;
 using Ipm.Domain.Work;
 using Ipm.Infrastructure.Authentication;
@@ -67,6 +68,12 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<TelegramLink> TelegramLinks => Set<TelegramLink>();
 
     public DbSet<TelegramMessage> TelegramOutbox => Set<TelegramMessage>();
+
+    public DbSet<Department> Departments => Set<Department>();
+
+    public DbSet<DepartmentMembership> DepartmentMemberships => Set<DepartmentMembership>();
+
+    public DbSet<WorkItemAssignment> WorkItemAssignments => Set<WorkItemAssignment>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

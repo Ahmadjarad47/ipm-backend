@@ -12,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.CreateWorkItem;
 
 internal sealed class CreateWorkItemCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IWorkItemNumbering numbering, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+    IApplicationDbContext db, IUnitOfWork unitOfWork, IWorkItemNumbering numbering, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog,
+    TimeProvider time)
     : ICommandHandler<CreateWorkItemCommand, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(CreateWorkItemCommand command, CancellationToken cancellationToken)
@@ -48,12 +49,13 @@ internal sealed class CreateWorkItemCommandHandler(
             {
                 return assign.Error;
             }
+        }
 
-            var assignees = await WorkItemChecks.EnsureAssigneesAsync(db, project, command.AssigneeIds, [], cancellationToken);
-            if (assignees.IsFailure)
-            {
-                return assignees.Error; // R4
-            }
+        var assignees = await WorkItemChecks.EnsureAssigneesAsync(
+            db, project, command.AssigneeIds, [], cancellationToken, command.AssigneeDepartments);
+        if (assignees.IsFailure)
+        {
+            return assignees.Error; // R4, spec 12 R7
         }
 
         if (command.ParentId is { } parentId)
@@ -66,6 +68,10 @@ internal sealed class CreateWorkItemCommandHandler(
         }
 
         var fields = await WorkItemChecks.EnsureFieldsAsync(db, type, command.Fields, null, cancellationToken); // R5
+        var category = await db.Statuses.AsNoTracking()
+            .Where(s => s.Id == workflow.InitialStatusId)
+            .Select(s => s.Category)
+            .SingleAsync(cancellationToken);
 
         var number = await numbering.NextAsync(project.Id, cancellationToken);
         var created = WorkItem.Create(
@@ -76,6 +82,8 @@ internal sealed class CreateWorkItemCommandHandler(
             return created.Error;
         }
 
+        // The status does not change (so no event is raised): a workflow that starts in a done status completes the item now (spec 12 R10).
+        created.Value.MoveTo(workflow.InitialStatusId, category, time.GetUtcNow());
         db.WorkItems.Add(created.Value);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return created.Value.ToResponse();

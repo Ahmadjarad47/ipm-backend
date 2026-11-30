@@ -3,7 +3,10 @@ using Ipm.Domain.Work;
 
 namespace Ipm.Application.Features.Work.WorkItems.Common;
 
-/// <summary>One work item. <see cref="Version"/> is sent as the ETag and moves with every change of the item.</summary>
+/// <summary>
+/// One work item. <see cref="Version"/> is sent as the ETag and moves with every change of the item. <see cref="CompletedAt"/> is when it
+/// reached a done status (spec 12 R10).
+/// </summary>
 public sealed record WorkItemResponse(
     Guid Id,
     string Ref,
@@ -21,5 +24,6 @@ public sealed record WorkItemResponse(
     bool Archived,
     Guid? CreatedBy,
     DateTimeOffset CreatedAt,
+    DateTimeOffset? CompletedAt,
     uint Version,
     DevIndicator? Dev = null);

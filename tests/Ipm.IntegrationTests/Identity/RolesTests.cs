@@ -13,15 +13,15 @@ public sealed class RolesTests(ApiFactory factory)
     private static readonly Uri Roles = new("/api/v1/roles", UriKind.Relative);
 
     [Fact]
-    public async Task The_catalog_lists_the_42_keys_in_ten_groups_with_arabic_labels()
+    public async Task The_catalog_lists_the_46_keys_in_eleven_groups_with_arabic_labels()
     {
         using var admin = await factory.AdminClientAsync();
 
         var groups = await ReadAsync(await admin.GetAsync(new Uri("/api/v1/permissions", UriKind.Relative)));
 
-        Assert.Equal(10, groups.GetArrayLength());
+        Assert.Equal(11, groups.GetArrayLength());
         var keys = groups.EnumerateArray().SelectMany(g => g.GetProperty("permissions").EnumerateArray()).ToList();
-        Assert.Equal(42, keys.Count);
+        Assert.Equal(46, keys.Count);
         Assert.All(keys, k => Assert.Contains(k.GetProperty("label").GetString()!, c => c is >= '؀' and <= 'ۿ'));
     }
 

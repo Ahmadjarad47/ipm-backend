@@ -1,0 +1,172 @@
+### الجزء 12: إدارة الأقسام (الأقسام، النقل، التكليف بالقسم، الأرشيف واللوحة)
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. حساب التطوير: admin / Admin12345
+### الأقسام التجريبية (Seed:Demo): تقنية المعلومات (noura، fahad، mona)، إدارة المشاريع (khaled)، الجودة (abdullah)، تحليل الأعمال (reem).
+### مفاتيح departments.* ما بياخدها تلقائياً غير مدير النظام؛ غيره بياخدها عبر الأدوار.
+### التعديل والتعطيل والتفعيل بيحتاجوا If-Match بقيمة ETag من آخر قراءة (بدونها 428، وقديمة 412).
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### ─── الأقسام ─────────────────────────────────
+
+### كل الأقسام باختصار (لأي مستخدم مسجّل)
+# @name lookup
+GET {{api}}/departments/lookup
+Authorization: Bearer {{token}}
+
+###
+@itId = 01970000-0000-7000-8020-000000000002
+@qaId = 01970000-0000-7000-8020-000000000004
+
+### القائمة مع عدد الموظفين النشطين: q وactive وpage وpageSize (حتى 200)
+GET {{api}}/departments?q=تقنية&active=true&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### إنشاء قسم (departments.manage) ← 201 وETag. الاسم فريد (409 Department.NameTaken)
+# @name created
+POST {{api}}/departments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "الدعم الفني", "description": "دعم المستخدمين" }
+
+###
+@departmentId = {{created.response.body.id}}
+
+### قسم واحد (ETag)
+# @name department
+GET {{api}}/departments/{{departmentId}}
+Authorization: Bearer {{token}}
+
+### تعديل الاسم والوصف (If-Match)
+# @name updated
+PUT {{api}}/departments/{{departmentId}}
+Authorization: Bearer {{token}}
+If-Match: {{department.response.headers.ETag}}
+Content-Type: application/json
+
+{ "name": "الدعم الفني", "description": "دعم المستخدمين والأجهزة" }
+
+### تعطيل: مرفوض للقسم الافتراضي ولقسم فيه موظفين نشطين (409)
+# @name deactivated
+POST {{api}}/departments/{{departmentId}}/deactivate
+Authorization: Bearer {{token}}
+If-Match: {{updated.response.headers.ETag}}
+
+### تفعيل
+POST {{api}}/departments/{{departmentId}}/activate
+Authorization: Bearer {{token}}
+If-Match: {{deactivated.response.headers.ETag}}
+
+### موظفو القسم (includeFormer=true بيضيف الفترات المنتهية)
+GET {{api}}/departments/{{itId}}/members?includeFormer=true&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### ─── المستخدمون ──────────────────────────────
+
+### مستخدم جديد بقسم (بدون departmentId ← القسم الافتراضي)
+# @name newUser
+POST {{api}}/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "username": "support1", "name": "موظف دعم", "email": "support1@ipm.local", "title": "دعم", "systemRoleIds": [], "password": "First12345", "departmentId": "{{departmentId}}" }
+
+###
+@newUserId = {{newUser.response.body.id}}
+
+### نقل الموظف: departmentId مختلف بالتعديل (If-Match). بدونه القسم ما بيتغيّر، والمهام المفتوحة ما بتنتقل
+PUT {{api}}/users/{{newUserId}}
+Authorization: Bearer {{token}}
+If-Match: {{newUser.response.headers.ETag}}
+Content-Type: application/json
+
+{ "name": "موظف دعم", "email": "support1@ipm.local", "title": "دعم", "managerId": null, "departmentId": "{{qaId}}" }
+
+### سجل أقسامه (permissions.assign)، الأحدث أولاً
+GET {{api}}/users/{{newUserId}}/department-history
+Authorization: Bearer {{token}}
+
+### مستخدمو قسم
+GET {{api}}/users?departmentId={{itId}}
+Authorization: Bearer {{token}}
+
+### ─── التكليف بالقسم ──────────────────────────
+
+# @name projects
+GET {{api}}/projects?q=erp
+Authorization: Bearer {{token}}
+
+###
+@projectId = {{projects.response.body.$.items[0].id}}
+
+###
+# @name types
+GET {{api}}/work-item-types
+Authorization: Bearer {{token}}
+
+###
+@taskTypeId = {{types.response.body.$[?(@.key=='task')].id}}
+
+###
+# @name directory
+GET {{api}}/users/directory
+Authorization: Bearer {{token}}
+
+###
+@fahadId = {{directory.response.body.$[?(@.username=='fahad')].id}}
+
+### إنشاء عمل بمكلَّف من قسم مختار (قسم غير مطابق ← 400 WorkItem.AssigneeNotInDepartment)
+# @name item
+POST {{api}}/work-items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "projectId": "{{projectId}}", "typeId": "{{taskTypeId}}", "title": "تكليف بقسم", "assigneeIds": ["{{fahadId}}"], "assigneeDepartments": [{ "userId": "{{fahadId}}", "departmentId": "{{itId}}" }] }
+
+###
+@itemId = {{item.response.body.id}}
+
+### تكليف جماعي بنفس الحقل (الفشل لكل عمل لحاله)
+POST {{api}}/work-items/bulk
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "ids": ["{{itemId}}"], "action": { "kind": "assign", "assigneeIds": ["{{fahadId}}"], "assigneeDepartments": [{ "userId": "{{fahadId}}", "departmentId": "{{itId}}" }] } }
+
+### سجل تكليف العمل (الأحدث أولاً) مع قسم المكلَّف وقت التكليف
+GET {{api}}/work-items/{{itemId}}/assignments
+Authorization: Bearer {{token}}
+
+### ─── الأرشيف واللوحة ─────────────────────────
+
+### الأرشيف: كل عمل انكلّف فيه موظف وهو بالقسم. sort: createdAt ref title dueDate completedAt status
+GET {{api}}/departments/{{itId}}/archive?includeArchived=true&sort=completedAt&desc=true&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### الأرشيف بالفلاتر
+GET {{api}}/departments/{{itId}}/archive?projectId={{projectId}}&assigneeId={{fahadId}}&statusCategory=active,done&from=2026-01-01&to=2026-12-31&q=ERP
+Authorization: Bearer {{token}}
+
+### اللوحة: الأعمال اللي إلها تكليف مفتوح بالقسم (غير المؤرشفة)
+GET {{api}}/departments/{{itId}}/stats
+Authorization: Bearer {{token}}
+
+### اللوحة بالفلاتر
+GET {{api}}/departments/{{itId}}/stats?projectId={{projectId}}&statusCategory=not-started,active,blocked&from=2026-01-01&to=2026-12-31
+Authorization: Bearer {{token}}
+
+### سجل تدقيق النقل
+GET {{api}}/audit?action=user.transferred
+Authorization: Bearer {{token}}

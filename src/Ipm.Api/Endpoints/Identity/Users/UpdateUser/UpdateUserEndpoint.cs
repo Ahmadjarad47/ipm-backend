@@ -15,11 +15,11 @@ internal sealed class UpdateUserEndpoint : IEndpoint
                     return problem!;
                 }
 
-                return (await sender.Send(new UpdateUserCommand(id, r.Name, r.Email, r.Title ?? string.Empty, r.ManagerId, version), ct))
+                return (await sender.Send(new UpdateUserCommand(id, r.Name, r.Email, r.Title ?? string.Empty, r.ManagerId, version, r.DepartmentId), ct))
                     .ToETagResult(http.Response, u => u.Version);
             })
             .RequireAuthorization(Permissions.PermissionsAssign)
             .WithTags(IdentityTags.Users)
             .WithSummary("تعديل بيانات مستخدم (If-Match)")
-            .WithDescription("الاسم والبريد والمسمى والمدير المباشر. الأدوار لها رابط خاص. المدير لازم يكون نشط وبدون حلقة دائرية.");
+            .WithDescription("الاسم والبريد والمسمى والمدير المباشر والقسم. departmentId مختلف = نقل (المهام المفتوحة ما بتنتقل، والقسم المعطّل مرفوض 409)، وبدونه القسم ما بيتغيّر. الأدوار لها رابط خاص. المدير لازم يكون نشط وبدون حلقة دائرية.");
 }

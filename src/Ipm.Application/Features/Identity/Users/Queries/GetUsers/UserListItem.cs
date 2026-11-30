@@ -8,5 +8,6 @@ public sealed record UserListItem(
     string Title,
     bool IsActive,
     Guid? ManagerId,
+    Guid DepartmentId,
     IReadOnlyList<Guid> SystemRoleIds,
     bool IsLockedOut = false);

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Work;
 
 namespace Ipm.Api.Endpoints.Work.WorkItems.CreateWorkItem;
@@ -13,4 +14,5 @@ public sealed record CreateWorkItemRequest(
     DateOnly? DueDate,
     IReadOnlyList<Guid>? AssigneeIds,
     Guid? ParentId,
-    Dictionary<string, JsonElement>? Fields);
+    Dictionary<string, JsonElement>? Fields,
+    IReadOnlyList<AssigneeDepartment>? AssigneeDepartments = null);

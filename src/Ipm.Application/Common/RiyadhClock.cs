@@ -17,6 +17,30 @@ public static class RiyadhClock
     /// <summary>The calendar day of an instant in the organization time zone.</summary>
     public static DateOnly DayOf(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
 
+    /// <summary>The first instant (UTC) of a calendar day in the organization time zone.</summary>
+    public static DateTimeOffset StartOfDay(DateOnly day)
+    {
+        if (day == DateOnly.MinValue)
+        {
+            return DateTimeOffset.MinValue;
+        }
+
+        var current = zone;
+        var local = day.ToDateTime(TimeOnly.MinValue);
+
+        // A daylight saving jump can skip midnight (the day starts later) or repeat it (the day starts at the first one).
+        while (current.IsInvalidTime(local))
+        {
+            local = local.AddMinutes(30);
+        }
+
+        var offset = current.IsAmbiguousTime(local) ? current.GetAmbiguousTimeOffsets(local).Max() : current.GetUtcOffset(local);
+        return new DateTimeOffset(local, offset).ToUniversalTime();
+    }
+
+    /// <summary>The end (UTC, exclusive) of a calendar day in the organization time zone: the start of the next one.</summary>
+    public static DateTimeOffset EndOfDay(DateOnly day) => day == DateOnly.MaxValue ? DateTimeOffset.MaxValue : StartOfDay(day.AddDays(1));
+
     /// <summary>True when the id is an installed (IANA) time zone; Asia/Riyadh is always accepted.</summary>
     public static bool IsValid(string? id) => Find(id) is not null;
 

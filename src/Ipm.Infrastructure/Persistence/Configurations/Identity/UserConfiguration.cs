@@ -1,4 +1,5 @@
 using Ipm.Domain.Identity;
+using Ipm.Domain.Organization;
 using Ipm.Infrastructure.Persistence.Auditing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -23,9 +24,13 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(u => u.NormalizedUserName).IsUnique().HasDatabaseName("ix_users_normalized_user_name");
         builder.HasIndex(u => u.NormalizedEmail).IsUnique().HasDatabaseName("ix_users_normalized_email");
         builder.HasIndex(u => u.ManagerId);
+        builder.HasIndex(u => u.DepartmentId);
 
         // R14: the reporting line.
         builder.HasOne<User>().WithMany().HasForeignKey(u => u.ManagerId).OnDelete(DeleteBehavior.Restrict);
+
+        // Spec 12 R1: every user belongs to a department.
+        builder.HasOne<Department>().WithMany().HasForeignKey(u => u.DepartmentId).OnDelete(DeleteBehavior.Restrict);
 
         // Secrets never reach audit_log.
         builder.Property(u => u.PasswordHash).ExcludeFromAudit();

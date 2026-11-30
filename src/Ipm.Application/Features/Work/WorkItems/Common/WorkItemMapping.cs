@@ -21,5 +21,6 @@ internal static class WorkItemMapping
         item.IsArchived,
         item.CreatedBy,
         item.CreatedAt,
+        item.CompletedAt,
         item.Version);
 }

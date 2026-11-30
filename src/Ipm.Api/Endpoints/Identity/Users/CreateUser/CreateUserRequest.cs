@@ -7,4 +7,5 @@ public sealed record CreateUserRequest(
     string? Title,
     Guid? ManagerId,
     IReadOnlyList<Guid>? SystemRoleIds,
-    string Password);
+    string Password,
+    Guid? DepartmentId = null);

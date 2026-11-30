@@ -12,6 +12,7 @@ internal static class UserMapping
         user.Title,
         user.IsActive,
         user.ManagerId,
+        user.DepartmentId,
         user.RoleIds,
         user.MustChangePassword,
         user.Version,

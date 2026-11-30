@@ -1,7 +1,7 @@
 namespace Ipm.Domain.Identity;
 
 /// <summary>
-/// The 42 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
+/// The 46 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
 /// They are code, not data: every endpoint names the one it needs; who holds them is configured through roles.
 /// Adding a key here gives it to the built-in <c>system_admin</c> role at the next start (the seeder syncs it).
 /// </summary>
@@ -59,6 +59,11 @@ public static class Permissions
     public const string WorkItemRelationsDelete = "workitem.relations.delete";
     public const string WorkItemRelationTypesManage = "workitem.relationtypes.manage";
 
+    public const string DepartmentsView = "departments.view";
+    public const string DepartmentsViewAll = "departments.view_all";
+    public const string DepartmentsManage = "departments.manage";
+    public const string DepartmentsTasksView = "departments.tasks.view";
+
     public static readonly IReadOnlyList<PermissionGroup> Groups =
     [
         Group("projects", "المشاريع",
@@ -113,6 +118,11 @@ public static class Permissions
             (WorkItemRelationsCreate, "إنشاء روابط بين الأعمال"),
             (WorkItemRelationsDelete, "حذف الروابط بين الأعمال"),
             (WorkItemRelationTypesManage, "إدارة أنواع الروابط وأزواج الأنواع المسموحة")),
+        Group("departments", "الأقسام",
+            (DepartmentsView, "عرض قسمك وأرشيفه ولوحة قيادته"),
+            (DepartmentsViewAll, "عرض كل الأقسام وأرشيفها ولوحات قيادتها"),
+            (DepartmentsManage, "إنشاء الأقسام وتعديلها وتعطيلها"),
+            (DepartmentsTasksView, "عرض أعمال القسم حتى خارج مشاريعك")),
     ];
 
     /// <summary>Every key, in catalog order.</summary>

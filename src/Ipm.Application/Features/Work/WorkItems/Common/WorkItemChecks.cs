@@ -15,13 +15,24 @@ internal static class WorkItemChecks
     /// <summary>
     /// R4: no duplicates, and every newly added assignee is an active member of the project. An assignee who is already on the item
     /// stays even if they have left the project since, until the list is changed.
+    /// <para>
+    /// Spec 12 R7: <paramref name="departments"/> has at most one entry per assignee and none for anyone else; a newly added assignee with an
+    /// entry belongs to that department now, and it is active. Without an entry they are accepted; unchanged assignees are not checked.
+    /// </para>
     /// </summary>
     public static async Task<Result> EnsureAssigneesAsync(
-        IApplicationDbContext db, Project project, IReadOnlyCollection<Guid> wanted, IReadOnlyCollection<Guid> current, CancellationToken cancellationToken)
+        IApplicationDbContext db, Project project, IReadOnlyCollection<Guid> wanted, IReadOnlyCollection<Guid> current, CancellationToken cancellationToken,
+        IReadOnlyCollection<AssigneeDepartment>? departments = null)
     {
         if (wanted.Distinct().Count() != wanted.Count)
         {
             return WorkItemErrors.AssigneesInvalid;
+        }
+
+        var chosen = departments ?? [];
+        if (chosen.Any(c => !wanted.Contains(c.UserId)) || chosen.Select(c => c.UserId).Distinct().Count() != chosen.Count)
+        {
+            return WorkItemErrors.AssigneeDepartmentsInvalid;
         }
 
         var added = wanted.Where(id => !current.Contains(id)).ToList();
@@ -36,7 +47,24 @@ internal static class WorkItemChecks
         }
 
         var active = await db.Users.AsNoTracking().CountAsync(u => added.Contains(u.Id) && u.IsActive, cancellationToken);
-        return active == added.Count ? Result.Success() : WorkItemErrors.AssigneesInvalid;
+        if (active != added.Count)
+        {
+            return WorkItemErrors.AssigneesInvalid;
+        }
+
+        var picked = chosen.Where(c => added.Contains(c.UserId)).ToList();
+        if (picked.Count == 0)
+        {
+            return Result.Success();
+        }
+
+        var pickedIds = picked.Select(c => c.UserId).ToList();
+        var actual = await db.Users.AsNoTracking()
+            .Where(u => pickedIds.Contains(u.Id) && db.Departments.Any(d => d.Id == u.DepartmentId && d.IsActive))
+            .ToDictionaryAsync(u => u.Id, u => u.DepartmentId, cancellationToken);
+        return picked.TrueForAll(c => actual.TryGetValue(c.UserId, out var departmentId) && departmentId == c.DepartmentId)
+            ? Result.Success()
+            : WorkItemErrors.AssigneeNotInDepartment;
     }
 
     /// <summary>

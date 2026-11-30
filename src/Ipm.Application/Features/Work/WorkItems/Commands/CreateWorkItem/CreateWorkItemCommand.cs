@@ -16,4 +16,5 @@ public sealed record CreateWorkItemCommand(
     DateOnly? DueDate,
     IReadOnlyList<Guid> AssigneeIds,
     Guid? ParentId,
-    IReadOnlyDictionary<string, JsonElement>? Fields) : ICommand<WorkItemResponse>;
+    IReadOnlyDictionary<string, JsonElement>? Fields,
+    IReadOnlyList<AssigneeDepartment>? AssigneeDepartments = null) : ICommand<WorkItemResponse>;

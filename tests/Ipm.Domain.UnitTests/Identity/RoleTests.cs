@@ -5,11 +5,11 @@ namespace Ipm.Domain.UnitTests.Identity;
 public sealed class RoleTests
 {
     [Fact]
-    public void Catalog_has_42_unique_known_keys_in_ten_groups()
+    public void Catalog_has_46_unique_known_keys_in_eleven_groups()
     {
-        Assert.Equal(42, Permissions.All.Count);
-        Assert.Equal(42, Permissions.All.Distinct().Count());
-        Assert.Equal(10, Permissions.Groups.Count);
+        Assert.Equal(46, Permissions.All.Count);
+        Assert.Equal(46, Permissions.All.Distinct().Count());
+        Assert.Equal(11, Permissions.Groups.Count);
         Assert.All(Permissions.All, key => Assert.True(Permissions.IsKnown(key)));
         Assert.False(Permissions.IsKnown("nope.view"));
     }
@@ -69,7 +69,7 @@ public sealed class RoleTests
 
         role.GrantMissing();
 
-        Assert.Equal(41, role.Granted.Count);
+        Assert.Equal(45, role.Granted.Count);
         Assert.DoesNotContain(Permissions.AuditExport, role.Granted);
     }
 }

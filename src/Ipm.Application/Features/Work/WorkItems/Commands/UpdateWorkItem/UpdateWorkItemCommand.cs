@@ -22,4 +22,5 @@ public sealed record UpdateWorkItemCommand(
     Guid? StatusId,
     Guid? TypeId,
     Guid? ParentId,
-    uint ExpectedVersion) : ICommand<WorkItemResponse>;
+    uint ExpectedVersion,
+    IReadOnlyList<AssigneeDepartment>? AssigneeDepartments = null) : ICommand<WorkItemResponse>;

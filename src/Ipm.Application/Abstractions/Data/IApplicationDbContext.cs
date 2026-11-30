@@ -3,6 +3,7 @@ using Ipm.Domain.Approvals;
 using Ipm.Domain.Config;
 using Ipm.Domain.Git;
 using Ipm.Domain.Identity;
+using Ipm.Domain.Organization;
 using Ipm.Domain.Projects;
 using Ipm.Domain.Work;
 using Microsoft.EntityFrameworkCore;
@@ -71,4 +72,11 @@ public interface IApplicationDbContext
     DbSet<TelegramLink> TelegramLinks { get; }
 
     DbSet<TelegramMessage> TelegramOutbox { get; }
+
+    // Part 12: departments.
+    DbSet<Department> Departments { get; }
+
+    DbSet<DepartmentMembership> DepartmentMemberships { get; }
+
+    DbSet<WorkItemAssignment> WorkItemAssignments { get; }
 }

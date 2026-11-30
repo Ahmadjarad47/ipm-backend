@@ -11,5 +11,5 @@ internal sealed class BulkUpdateWorkItemsEndpoint : IEndpoint
                 (await sender.Send(new BulkUpdateWorkItemsCommand(r.Ids ?? [], r.Action), ct)).ToHttpResult())
             .WithTags(WorkTags.WorkItems)
             .WithSummary("تعديل جماعي للأعمال (حتى 100)")
-            .WithDescription("action.kind: assign (assigneeIds) أو priority (priority) أو dueDate (dueDate) أو transition (toStatusId, comment). كل عمل بيتفحص بقواعده وصلاحياته لحاله، والرد نتيجة لكل عمل، وعمل مرفوض ما بيوقف الباقي.");
+            .WithDescription("action.kind: assign (assigneeIds، وassigneeDepartments اختياري) أو priority (priority) أو dueDate (dueDate) أو transition (toStatusId, comment). كل عمل بيتفحص بقواعده وصلاحياته لحاله، والرد نتيجة لكل عمل، وعمل مرفوض ما بيوقف الباقي.");
 }

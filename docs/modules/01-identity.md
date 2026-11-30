@@ -30,8 +30,8 @@
 - **مدير النظام:** كل مفاتيح الصلاحيات المعروفة، وبيتحدّث تلقائياً عند إضافة مفتاح جديد بالكود (الـ seeder بيعيد مزامنة صلاحيات الدور المدمج `system_admin` عند كل إقلاع).
 
 ## 3. الصلاحيات
-- **42 مفتاح** ثابتة بالكود (`Permissions.cs`) بنفس أسماء الواجهة (`PERMISSION_GROUPS`)، بعشر مجموعات:
-  projects(5)، tasks(5)، workflow(3)، approvals(4)، collaboration(5)، integration(3)، security(6)، reporting(3)، workItemTypes(4)، relationships(4).
+- **46 مفتاح** ثابتة بالكود (`Permissions.cs`) بنفس أسماء الواجهة (`PERMISSION_GROUPS`)، بإحدى عشرة مجموعة (آخرها من [الجزء 12](12-departments.md)):
+  projects(5)، tasks(5)، workflow(3)، approvals(4)، collaboration(5)، integration(3)، security(6)، reporting(3)، workItemTypes(4)، relationships(4)، departments(4).
   مفتاح جديد بيتضاف بالكود فقط (SRS §2.3)، والتوزيع على الأدوار ديناميكي.
 - بتنقرأ من Redis (`perm:{userId}`، 10 دقايق)، وبتنمسح فوراً عند: تعديل أدوار المستخدم، تعديل صلاحيات دور، تعطيل المستخدم، تغيير كلمة سره. **مش جوّا الـ JWT**، حتى أي تعديل يسري بالطلب اللي بعده.
 - المنطق: `denied` من أي دور يعلو `permissions` من أي دور؛ بدون منح = ممنوع (Default Deny).
@@ -82,13 +82,14 @@
 | `POST /roles` | `roles.manage` | `{ name, description, scope, permissions[], denied[], copyFromRoleId? }` ← 201 | R12، R17، R18 |
 | `PUT /roles/{id}` | `roles.manage` | `{ name, description, permissions[], denied[] }` | If-Match، R12، R13، R15، R17، R18 |
 | `DELETE /roles/{id}` | `roles.manage` | 204 | If-Match، R15، R16 |
-| `GET /users/directory` | مسجّل | كل المستخدمين (مختصر، R20) | للاختيار بالقوائم (مسؤول، مراجع…) |
-| `GET /users` | `permissions.assign` | ترقيم + `?q=` (اسم/مستخدم/بريد) و`active` و`roleId` ← مستخدمون كاملون | |
+| `GET /users/directory` | مسجّل | كل المستخدمين (مختصر، R20، مع `departmentId`) | للاختيار بالقوائم (مسؤول، مراجع…) |
+| `GET /users` | `permissions.assign` | ترقيم + `?q=` (اسم/مستخدم/بريد) و`active` و`roleId` و`departmentId` ← مستخدمون كاملون | |
 | `GET /users/{id}` | مسجّل | كامل لصاحب `permissions.assign` وإلا مختصر (R20) | ETag |
-| `POST /users` | `permissions.assign` | `{ username, name, email, title?, managerId?, systemRoleIds[], password }` ← 201 | R5، R7، R12، R14، R19؛ `mustChangePassword=true` |
-| `PUT /users/{id}` | `permissions.assign` | `{ name, email, title, managerId }` | If-Match، R7، R14 |
+| `POST /users` | `permissions.assign` | `{ username, name, email, title?, managerId?, systemRoleIds[], password, departmentId? }` ← 201 | R5، R7، R12، R14، R19؛ `mustChangePassword=true`؛ القسم: الجزء 12 R1، R4 |
+| `PUT /users/{id}` | `permissions.assign` | `{ name, email, title, managerId, departmentId? }` | If-Match، R7، R14؛ `departmentId` مختلف = نقل (الجزء 12 R5) |
+| `GET /users/{id}/department-history` | `permissions.assign` | ← `[{ departmentId, departmentName, from, to, changedBy }]` | الجزء 12، الأحدث أولاً |
 | `PUT /users/{id}/roles` | `permissions.assign` | `{ systemRoleIds[] }` | If-Match، R10–R13، R19 |
-| `POST /users/{id}/activate` | `permissions.assign` | 204 | If-Match، R11 |
+| `POST /users/{id}/activate` | `permissions.assign` | 204 | If-Match، R11؛ 409 `Department.Inactive` إذا قسمه معطّل |
 | `POST /users/{id}/deactivate` | `permissions.assign` | 204 | If-Match، R3، R9، R11، R13 |
 | `POST /users/{id}/reset-password` | `permissions.assign` | `{ newPassword }` ← 204 | R5، R11؛ بيصفّر القفل ويلغي جلساته ويحطّ `mustChangePassword=true` |
 
@@ -111,7 +112,7 @@
 - **بالتطوير فقط (`Seed:Demo`):** المستخدمون السبعة من الواجهة (`admin`، `khaled`، `noura`، `fahad`، `reem`، `abdullah`، و`mona` معطّلة) بنفس الأدوار وسلسلة المدراء، كلمة سر تجريبية من الإعدادات وبدون `mustChangePassword`.
 
 ## 8. سيناريوهات القبول
-1. المدير بيسجّل دخول بكلمة السر الأولى ← `mustChangePassword=true`؛ أي رابط تاني ← 403 `Auth.PasswordChangeRequired`؛ بعد `POST /auth/password` بيشتغل و`/auth/me` بيرجّع كل المفاتيح الـ 42.
+1. المدير بيسجّل دخول بكلمة السر الأولى ← `mustChangePassword=true`؛ أي رابط تاني ← 403 `Auth.PasswordChangeRequired`؛ بعد `POST /auth/password` بيشتغل و`/auth/me` بيرجّع كل المفاتيح (46 بعد الجزء 12).
 2. أي رابط بدون توكن ← 401 (ما عدا `/auth/login` و`/auth/refresh` و`/health` و`/docs`).
 3. مستخدم دوره `staff` بيحاول `POST /roles` ← 403، وبيظهر `permission-denied` بـ `security_events`.
 4. المدير بيشيل صلاحية من دور، والمستخدم اللي عليه بياخد 403 **بالطلب اللي بعده** بدون إعادة دخول.
@@ -158,3 +159,4 @@
 8. **السيناريو 1:** مدير التطوير (`Seed:Demo`) ما بيطلب تغيير كلمة السر؛ الاختبار بيعمل نفس السيناريو بمستخدم جديد أنشأه المدير. خارج التطوير (`Seed:Demo=false`) المدير المزروع بيطلب تغييرها (R6).
 9. **حد الفشل العام (100/15 دقيقة)** عدّاد بالذاكرة لكل نسخة من الـ API؛ كافي لخادم واحد، وبينتقل لـ Redis إذا صار في أكثر من نسخة.
 10. **`GET /users/directory`** بيرجّع مصفوفة وحدة (بدون ترقيم) لأنه دليل للاختيار.
+11. **الأقسام ([الجزء 12](12-departments.md)):** كل مستخدم تابع لقسم (`departmentId` برد المستخدم والقائمة والدليل)، والتعديل بقيمة مختلفة نقل. تفعيل مستخدم بقسم معطّل ← 409 `Department.Inactive` (انقله أولاً). المفاتيح صارت 46.

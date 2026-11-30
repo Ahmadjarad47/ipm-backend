@@ -13,5 +13,6 @@ internal sealed class CreateWorkItemCommandValidator : AbstractValidator<CreateW
         RuleFor(c => c.Description).WorkItemDescription();
         RuleFor(c => c.Priority).WorkItemPriority();
         RuleFor(c => c.AssigneeIds).NotNull();
+        RuleForEach(c => c.AssigneeDepartments).NotNull();
     }
 }

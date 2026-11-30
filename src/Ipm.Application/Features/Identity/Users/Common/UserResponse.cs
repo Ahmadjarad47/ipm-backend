@@ -12,6 +12,7 @@ public sealed record UserResponse(
     string Title,
     bool IsActive,
     Guid? ManagerId,
+    Guid DepartmentId,
     IReadOnlyList<Guid> SystemRoleIds,
     bool MustChangePassword,
     uint Version,

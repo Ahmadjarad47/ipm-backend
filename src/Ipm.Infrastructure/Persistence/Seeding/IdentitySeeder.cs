@@ -1,4 +1,6 @@
+using Ipm.Application.Abstractions.Authentication;
 using Ipm.Domain.Identity;
+using Ipm.Domain.Organization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -10,7 +12,8 @@ namespace Ipm.Infrastructure.Persistence.Seeding;
 /// Spec 01 §7. Always: the seven built-in roles and one administrator (from <c>Seed:AdminUsername</c> /
 /// <c>Seed:AdminEmail</c> / <c>Seed:AdminPassword</c>), who must change the first password. The <c>system_admin</c> role is
 /// kept complete on every start. Development only (<c>Seed:Demo</c>): the front end demo users, all with
-/// <c>Seed:DemoPassword</c>. Idempotent: it only adds what is missing.
+/// <c>Seed:DemoPassword</c>. Spec 12 §6: the default department (always), the demo departments, and an open membership for
+/// every user it creates. Idempotent: it only adds what is missing.
 /// </summary>
 public static class IdentitySeeder
 {
@@ -26,6 +29,15 @@ public static class IdentitySeeder
         public static readonly Guid Viewer = new("01970000-0000-7000-8000-000000000007");          // r-viewer
     }
 
+    /// <summary>Fixed ids of the demo departments (the default one is <see cref="Department.DefaultId"/>).</summary>
+    public static class DepartmentIds
+    {
+        public static readonly Guid InformationTechnology = new("01970000-0000-7000-8020-000000000002");
+        public static readonly Guid ProjectManagement = new("01970000-0000-7000-8020-000000000003");
+        public static readonly Guid Quality = new("01970000-0000-7000-8020-000000000004");
+        public static readonly Guid BusinessAnalysis = new("01970000-0000-7000-8020-000000000005");
+    }
+
     private static readonly Guid AdminId = new("01970000-0000-7000-8002-000000000001"); // u-1
 
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, CancellationToken cancellationToken = default)
@@ -36,6 +48,10 @@ public static class IdentitySeeder
         var demo = configuration.GetValue<bool>("Seed:Demo");
 
         await SeedRolesAsync(db, cancellationToken);
+        // The administrators may have just received new permissions: their cached access is dropped.
+        await scope.ServiceProvider.GetRequiredService<IAccessService>().InvalidateRoleAsync(RoleIds.SystemAdmin, cancellationToken);
+
+        await SeedDepartmentsAsync(db, demo, cancellationToken);
         await SeedAdministratorAsync(db, users, configuration, demo, cancellationToken);
 
         if (demo)
@@ -95,6 +111,26 @@ public static class IdentitySeeder
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    private static async Task SeedDepartmentsAsync(ApplicationDbContext db, bool demo, CancellationToken cancellationToken)
+    {
+        List<Department> departments = [Department.Create(Department.DefaultName, null, Department.DefaultId, isDefault: true)];
+        if (demo)
+        {
+            departments.AddRange(
+            [
+                Department.Create("تقنية المعلومات", null, DepartmentIds.InformationTechnology),
+                Department.Create("إدارة المشاريع", null, DepartmentIds.ProjectManagement),
+                Department.Create("الجودة", null, DepartmentIds.Quality),
+                Department.Create("تحليل الأعمال", null, DepartmentIds.BusinessAnalysis),
+            ]);
+        }
+
+        // A demo department whose name an administrator already used is left out, and so are its demo members (see below).
+        var existing = await db.Departments.Select(d => new { d.Id, d.NormalizedName }).ToListAsync(cancellationToken);
+        db.Departments.AddRange(departments.Where(d => !existing.Exists(e => e.Id == d.Id || e.NormalizedName == d.NormalizedName)));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     private static async Task SeedAdministratorAsync(
         ApplicationDbContext db, UserManager<User> users, IConfiguration configuration, bool demo, CancellationToken cancellationToken)
     {
@@ -107,8 +143,9 @@ public static class IdentitySeeder
         var email = Required(configuration, "Seed:AdminEmail");
         var password = Required(configuration, "Seed:AdminPassword");
 
-        var admin = NewUser(users, username, demo ? "سارة العتيبي" : "مدير النظام", email, "مدير النظام", null, [RoleIds.SystemAdmin], AdminId);
-        await CreateAsync(users, admin, password);
+        var admin = NewUser(
+            users, username, demo ? "سارة العتيبي" : "مدير النظام", email, "مدير النظام", null, [RoleIds.SystemAdmin], Department.DefaultId, AdminId);
+        await CreateAsync(db, users, admin, password);
 
         // Outside demo the first password came from a configuration file: it must be changed.
         if (!demo)
@@ -121,17 +158,18 @@ public static class IdentitySeeder
     private static async Task SeedDemoUsersAsync(ApplicationDbContext db, UserManager<User> users, string password, CancellationToken cancellationToken)
     {
         // The administrator (u-1) is seeded above; these are the other users of the front end demo data.
-        (string Key, string Username, string Name, string Title, string Email, Guid[] Roles, string? Manager, bool Active)[] demo =
+        (string Key, string Username, string Name, string Title, string Email, Guid[] Roles, string? Manager, bool Active, Guid Department)[] demo =
         [
-            ("2", "khaled", "خالد الحربي", "مدير مشروع أول", "khaled@example.local", [RoleIds.Pmo, RoleIds.Staff], "1", true),
-            ("3", "noura", "نورة القحطاني", "مشرفة تقنية", "noura@example.local", [RoleIds.Staff], "2", true),
-            ("4", "fahad", "فهد الدوسري", "مطوّر واجهات", "fahad@example.local", [RoleIds.Staff], "3", true),
-            ("5", "reem", "ريم الزهراني", "محللة أعمال", "reem@example.local", [RoleIds.Staff], "3", true),
-            ("6", "abdullah", "عبدالله الشهري", "مراجع جودة", "abdullah@example.local", [RoleIds.Staff], "3", true),
-            ("7", "mona", "منى السبيعي", "مطوّرة خلفية", "mona@example.local", [RoleIds.Staff], null, false),
+            ("2", "khaled", "خالد الحربي", "مدير مشروع أول", "khaled@example.local", [RoleIds.Pmo, RoleIds.Staff], "1", true, DepartmentIds.ProjectManagement),
+            ("3", "noura", "نورة القحطاني", "مشرفة تقنية", "noura@example.local", [RoleIds.Staff], "2", true, DepartmentIds.InformationTechnology),
+            ("4", "fahad", "فهد الدوسري", "مطوّر واجهات", "fahad@example.local", [RoleIds.Staff], "3", true, DepartmentIds.InformationTechnology),
+            ("5", "reem", "ريم الزهراني", "محللة أعمال", "reem@example.local", [RoleIds.Staff], "3", true, DepartmentIds.BusinessAnalysis),
+            ("6", "abdullah", "عبدالله الشهري", "مراجع جودة", "abdullah@example.local", [RoleIds.Staff], "3", true, DepartmentIds.Quality),
+            ("7", "mona", "منى السبيعي", "مطوّرة خلفية", "mona@example.local", [RoleIds.Staff], null, false, DepartmentIds.InformationTechnology),
         ];
 
         var existing = await db.Users.Select(u => u.Id).ToListAsync(cancellationToken);
+        var departments = await db.Departments.Select(d => d.Id).ToListAsync(cancellationToken);
         foreach (var d in demo)
         {
             var id = DemoId(d.Key);
@@ -140,8 +178,9 @@ public static class IdentitySeeder
                 continue;
             }
 
-            var user = NewUser(users, d.Username, d.Name, d.Email, d.Title, d.Manager is null ? null : DemoId(d.Manager), d.Roles, id);
-            await CreateAsync(users, user, password);
+            var user = NewUser(users, d.Username, d.Name, d.Email, d.Title, d.Manager is null ? null : DemoId(d.Manager), d.Roles,
+                departments.Contains(d.Department) ? d.Department : Department.DefaultId, id);
+            await CreateAsync(db, users, user, password);
 
             if (!d.Active)
             {
@@ -151,12 +190,16 @@ public static class IdentitySeeder
         }
     }
 
-    private static User NewUser(UserManager<User> users, string username, string name, string email, string title, Guid? managerId, Guid[] roleIds, Guid id) =>
+    private static User NewUser(
+        UserManager<User> users, string username, string name, string email, string title, Guid? managerId, Guid[] roleIds, Guid departmentId, Guid id) =>
         User.Create(
-            username, users.NormalizeName(username.ToLowerInvariant()), name, email, users.NormalizeEmail(email), title, managerId, roleIds, id);
+            username, users.NormalizeName(username.ToLowerInvariant()), name, email, users.NormalizeEmail(email), title, managerId, roleIds,
+            departmentId, id);
 
-    private static async Task CreateAsync(UserManager<User> users, User user, string password)
+    private static async Task CreateAsync(ApplicationDbContext db, UserManager<User> users, User user, string password)
     {
+        // The user store saves this same context, so the user and the first membership are written in one transaction.
+        db.DepartmentMemberships.Add(DepartmentMembership.Start(user.Id, user.DepartmentId, DateTimeOffset.UtcNow, null));
         var result = await users.CreateAsync(user, password);
         if (!result.Succeeded)
         {

@@ -84,11 +84,16 @@ internal sealed class UpdateWorkItemCommandHandler(
             {
                 return assign.Error;
             }
+        }
 
-            var assignees = await WorkItemChecks.EnsureAssigneesAsync(db, project, command.AssigneeIds, item.AssigneeIds, cancellationToken);
+        // The departments are checked for their shape even when the assignees stay as they are.
+        if (assigneesChanged || command.AssigneeDepartments is { Count: > 0 })
+        {
+            var assignees = await WorkItemChecks.EnsureAssigneesAsync(
+                db, project, command.AssigneeIds, item.AssigneeIds, cancellationToken, command.AssigneeDepartments);
             if (assignees.IsFailure)
             {
-                return assignees.Error; // R4
+                return assignees.Error; // R4, spec 12 R7
             }
         }
 

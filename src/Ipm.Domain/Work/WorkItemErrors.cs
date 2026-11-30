@@ -43,6 +43,14 @@ public static class WorkItemErrors
     public static readonly Error AssigneesInvalid = Error.Validation(
         "WorkItem.AssigneesInvalid", "المسؤولون يجب أن يكونوا مستخدمين نشطين من أعضاء المشروع، بدون تكرار.");
 
+    /// <summary>Spec 12 R7.</summary>
+    public static readonly Error AssigneeNotInDepartment = Error.Validation(
+        "WorkItem.AssigneeNotInDepartment", "المكلَّف لا ينتمي إلى القسم المختار.");
+
+    /// <summary>Spec 12 R7.</summary>
+    public static readonly Error AssigneeDepartmentsInvalid = Error.Validation(
+        "WorkItem.AssigneeDepartmentsInvalid", "أقسام المكلَّفين غير صالحة: كل مدخل لمكلَّف ضمن القائمة، وبدون تكرار.");
+
     /// <summary>R5.</summary>
     public static readonly Error FieldsInvalid = Error.Validation("WorkItem.FieldsInvalid", "قيم الحقول المخصصة غير صالحة.");
 

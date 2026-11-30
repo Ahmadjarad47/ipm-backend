@@ -3,15 +3,18 @@ using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
 using Ipm.Application.Features.Identity.Common;
 using Ipm.Application.Features.Identity.Users.Common;
+using Ipm.Application.Features.Organization.Departments.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Identity;
+using Ipm.Domain.Organization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Identity.Users.Commands.CreateUser;
 
 internal sealed class CreateUserCommandHandler(
-    UserManager<User> users, IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access)
+    UserManager<User> users, IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access,
+    IDepartmentLocks locks, TimeProvider time)
     : ICommandHandler<CreateUserCommand, UserResponse>
 {
     public async ValueTask<Result<UserResponse>> Handle(CreateUserCommand command, CancellationToken cancellationToken)
@@ -47,17 +50,31 @@ internal sealed class CreateUserCommandHandler(
             return manager.Error; // R14
         }
 
-        var user = User.Create(
-            username, normalizedUsername, command.Name, command.Email, normalizedEmail, command.Title, command.ManagerId, command.SystemRoleIds);
-        var password = await Passwords.SetAsync(users, user, command.Password);
-        if (password.IsFailure)
-        {
-            return password.Error; // R5
-        }
+        var departmentId = command.DepartmentId ?? Department.DefaultId; // spec 12 R1
+        return await locks.ForMembershipAsync<UserResponse>(
+            departmentId,
+            async token =>
+            {
+                var user = User.Create(
+                    username, normalizedUsername, command.Name, command.Email, normalizedEmail, command.Title, command.ManagerId,
+                    command.SystemRoleIds, departmentId);
+                var password = await Passwords.SetAsync(users, user, command.Password);
+                if (password.IsFailure)
+                {
+                    return password.Error; // R5
+                }
 
-        user.PasswordSetByAdministrator(); // R6
-        db.Users.Add(user);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return user.ToResponse();
+                var joined = await DepartmentTransfers.StartAsync(db, user, currentUser.UserId, time.GetUtcNow(), token);
+                if (joined.IsFailure)
+                {
+                    return joined.Error; // spec 12 R1, R4
+                }
+
+                user.PasswordSetByAdministrator(); // R6
+                db.Users.Add(user);
+                await unitOfWork.SaveChangesAsync(token);
+                return user.ToResponse();
+            },
+            cancellationToken);
     }
 }

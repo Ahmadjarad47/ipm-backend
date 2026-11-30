@@ -111,7 +111,7 @@ internal static class WorkItemTransitions
             }
         }
 
-        item.MoveTo(to.Id);
+        item.MoveTo(to.Id, to.Category, time.GetUtcNow());
         db.WorkItemStatusChanges.Add(WorkItemStatusChange.Create(item.Id, from.Id, to.Id, caller.UserId, comment, time.GetUtcNow(), overridden));
         return Result.Success();
     }

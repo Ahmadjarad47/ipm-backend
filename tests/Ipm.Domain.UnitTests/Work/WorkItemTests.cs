@@ -35,6 +35,43 @@ public sealed class WorkItemTests
     }
 
     [Fact]
+    public void Spec12_R10_the_completion_time_is_set_on_done_kept_between_done_statuses_and_cleared_otherwise()
+    {
+        var item = NewItem();
+        var first = new DateTimeOffset(2026, 5, 1, 8, 0, 0, TimeSpan.Zero);
+        Assert.Null(item.CompletedAt);
+
+        item.MoveTo(Guid.NewGuid(), StatusCategory.Done, first);
+        Assert.Equal(first, item.CompletedAt);
+
+        item.MoveTo(Guid.NewGuid(), StatusCategory.Done, first.AddDays(1));
+        Assert.Equal(first, item.CompletedAt);
+
+        foreach (var category in new[] { StatusCategory.NotStarted, StatusCategory.Active, StatusCategory.Blocked, StatusCategory.Cancelled })
+        {
+            item.MoveTo(Guid.NewGuid(), StatusCategory.Done, first);
+            item.MoveTo(Guid.NewGuid(), category, first.AddDays(2));
+            Assert.Null(item.CompletedAt);
+        }
+
+        item.MoveTo(Guid.NewGuid(), StatusCategory.Done, first.AddDays(3));
+        Assert.Equal(first.AddDays(3), item.CompletedAt);
+    }
+
+    [Fact]
+    public void Spec12_R10_completing_in_the_initial_status_raises_no_status_change_event()
+    {
+        var item = NewItem();
+        var at = new DateTimeOffset(2026, 5, 1, 8, 0, 0, TimeSpan.Zero);
+        item.ClearDomainEvents();
+
+        item.MoveTo(item.StatusId, StatusCategory.Done, at);
+
+        Assert.Equal(at, item.CompletedAt);
+        Assert.Empty(item.DomainEvents);
+    }
+
+    [Fact]
     public void R2_assignees_are_distinct_and_an_archived_item_is_not_editable()
     {
         var item = NewItem();

@@ -13,7 +13,7 @@ internal sealed class GetUserDirectoryQueryHandler(IApplicationDbContext db)
         IReadOnlyList<UserDirectoryItem> items = await db.Users
             .AsNoTracking()
             .OrderBy(u => u.Name)
-            .Select(u => new UserDirectoryItem(u.Id, u.Name, u.UserName!, u.Title, u.IsActive))
+            .Select(u => new UserDirectoryItem(u.Id, u.Name, u.UserName!, u.Title, u.IsActive, u.DepartmentId))
             .ToListAsync(cancellationToken);
 
         return Result.Success(items);

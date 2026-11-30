@@ -32,7 +32,9 @@ public static class WorkSeeder
 
         var users = await db.Users.Select(u => new { u.Id, u.UserName }).ToDictionaryAsync(u => u.UserName!, u => u.Id, cancellationToken);
         var types = await db.Set<WorkItemType>().ToDictionaryAsync(t => t.Key, t => t.Id, cancellationToken);
-        var statuses = await db.Set<Status>().Where(s => s.Scope == StatusScope.WorkItem).ToDictionaryAsync(s => s.Key, s => s.Id, cancellationToken);
+        var statuses = await db.Set<Status>().Where(s => s.Scope == StatusScope.WorkItem)
+            .ToDictionaryAsync(s => s.Key, s => new { s.Id, s.Category }, cancellationToken);
+        var seededAt = DateTimeOffset.UtcNow;
         var projects = await db.Set<Project>().ToDictionaryAsync(p => p.Code, cancellationToken);
 
         var demo = new (int Number, string Code, Seed[] Items)[]
@@ -56,7 +58,7 @@ public static class WorkSeeder
             {
                 var fields = s.Fields.ToDictionary(f => f.Key, f => JsonSerializer.SerializeToElement(f.Value));
                 var item = WorkItem.Create(
-                    project.Id, project.Code, 100 + s.N, types[s.Type], statuses[s.Status], s.Title,
+                    project.Id, project.Code, 100 + s.N, types[s.Type], statuses[s.Status].Id, s.Title,
                     "وصف تفصيلي للعمل المطلوب ومعايير القبول.", s.Priority,
                     s.Due is { } due ? today.AddDays(due - 14) : null, s.Due is { } d ? today.AddDays(d) : null,
                     s.Parent is { } parent ? ItemId(number, parent) : null, s.Assignees.Select(a => users[a]), fields, ItemId(number, s.N));
@@ -65,6 +67,8 @@ public static class WorkSeeder
                     throw new InvalidOperationException($"Seeding failed: {item.Error.Description}");
                 }
 
+                // The status does not change; this stamps the completion time of the items seeded as done (spec 12 R10).
+                item.Value.MoveTo(statuses[s.Status].Id, statuses[s.Status].Category, seededAt);
                 db.Add(item.Value);
             }
 

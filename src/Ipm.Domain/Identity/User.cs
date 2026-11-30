@@ -27,6 +27,9 @@ public sealed class User : IdentityUser<Guid>, IAuditable
     /// <summary>Direct manager (resolves the <c>direct_manager</c> approver later). Must be active, not self, no cycles (R14).</summary>
     public Guid? ManagerId { get; private set; }
 
+    /// <summary>The department the user belongs to now (spec 12 R1). The history is in <c>org.department_memberships</c>.</summary>
+    public Guid DepartmentId { get; private set; }
+
     /// <summary>System-scope role ids (a <c>uuid[]</c> column: a change bumps the version and shows in audit_log).</summary>
     public List<Guid> RoleIds { get; private set; } = [];
 
@@ -47,7 +50,7 @@ public sealed class User : IdentityUser<Guid>, IAuditable
     /// <summary>Normalized forms come from <c>UserManager</c> (<c>NormalizeName</c> / <c>NormalizeEmail</c>).</summary>
     public static User Create(
         string username, string normalizedUsername, string name, string email, string normalizedEmail,
-        string title, Guid? managerId, IEnumerable<Guid> roleIds, Guid? id = null)
+        string title, Guid? managerId, IEnumerable<Guid> roleIds, Guid departmentId, Guid? id = null)
     {
         var user = new User
         {
@@ -57,6 +60,7 @@ public sealed class User : IdentityUser<Guid>, IAuditable
             UserName = username.Trim().ToLowerInvariant(),
             NormalizedUserName = normalizedUsername,
             RoleIds = [.. roleIds.Distinct()],
+            DepartmentId = departmentId,
         };
         user.UpdateProfile(name, email, normalizedEmail, title, managerId);
         return user;
@@ -83,6 +87,21 @@ public sealed class User : IdentityUser<Guid>, IAuditable
 
         RoleIds = [.. roleIds.Distinct()];
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Spec 12 R5: changes the current department. False when the user is already in it. The membership history and the check that the
+    /// department is active need the database.
+    /// </summary>
+    public bool MoveToDepartment(Guid departmentId)
+    {
+        if (DepartmentId == departmentId)
+        {
+            return false;
+        }
+
+        DepartmentId = departmentId;
+        return true;
     }
 
     public void Activate() => IsActive = true;
