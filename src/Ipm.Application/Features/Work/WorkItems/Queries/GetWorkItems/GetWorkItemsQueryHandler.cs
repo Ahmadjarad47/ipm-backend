@@ -27,13 +27,7 @@ internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IUserCo
         IQueryable<WorkItem> items = db.WorkItems.AsNoTracking();
 
         // A holder of tasks.view in the system sees every project items; anyone else only those of projects whose role there grants it.
-        if (!caller.Value.Has(Permissions.TasksView))
-        {
-            var visible = caller.Value.Denied.Contains(Permissions.TasksView)
-                ? []
-                : caller.Value.ProjectPermissions.Where(p => p.Value.Contains(Permissions.TasksView)).Select(p => p.Key).ToList();
-            items = items.Where(i => visible.Contains(i.ProjectId));
-        }
+        items = items.VisibleTo(caller.Value);
 
         items = Filter(items, query, RiyadhClock.Today(time));
 
@@ -177,7 +171,7 @@ internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IUserCo
         IOrderedQueryable<WorkItem> ordered = (query.Sort?.ToLowerInvariant()) switch
         {
             "title" => d ? items.OrderByDescending(i => i.Title) : items.OrderBy(i => i.Title),
-            "priority" => d ? items.OrderByDescending(PriorityRank) : items.OrderBy(PriorityRank),
+            "priority" => d ? items.OrderByDescending(WorkItemOrdering.PriorityRank) : items.OrderBy(WorkItemOrdering.PriorityRank),
             "duedate" => d ? items.OrderByDescending(i => i.DueDate) : items.OrderBy(i => i.DueDate),
             "status" => d
                 ? items.OrderByDescending(i => db.Statuses.Where(s => s.Id == i.StatusId).Select(s => s.SortOrder).FirstOrDefault())
@@ -191,7 +185,4 @@ internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IUserCo
 
         return ordered.ThenBy(i => i.Id);
     }
-
-    private static readonly System.Linq.Expressions.Expression<Func<WorkItem, int>> PriorityRank = i =>
-        i.Priority == Priority.Critical ? 3 : i.Priority == Priority.High ? 2 : i.Priority == Priority.Medium ? 1 : 0;
 }

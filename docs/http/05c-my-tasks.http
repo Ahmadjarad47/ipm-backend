@@ -1,0 +1,48 @@
+### الجزء 05c: مهامي (GET /me/tasks)
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. المهام اللي بترجع هي المسندة للمستخدم اللي سجّل الدخول فقط.
+### reem / Demo12345 عندها مهام تجريبية بمشروع ERP.
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "reem", "password": "Demo12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### مهامي المفتوحة (الافتراضي) مع bucket لكل مهمة وملخص الأرقام
+# @name mine
+GET {{api}}/me/tasks
+Authorization: Bearer {{token}}
+
+###
+@projectId = {{mine.response.body.$.summary.byProject[0].projectId}}
+
+### المنجزة والملغاة، الأحدث أولاً
+GET {{api}}/me/tasks?state=done
+Authorization: Bearer {{token}}
+
+### مشروع واحد (الملخص ما بيتغيّر)
+GET {{api}}/me/tasks?projectId={{projectId}}
+Authorization: Bearer {{token}}
+
+### بالأولوية (أكثر من قيمة بفواصل) وبحث بالرقم المرجعي أو العنوان
+GET {{api}}/me/tasks?priority=high,critical&q=ERP
+Authorization: Bearer {{token}}
+
+### ترقيم
+GET {{api}}/me/tasks?page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### خطأ: حالة غير معرّفة ← 400
+GET {{api}}/me/tasks?state=later
+Authorization: Bearer {{token}}
+
+### خطأ: بدون توكن ← 401
+GET {{api}}/me/tasks
