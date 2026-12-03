@@ -17,6 +17,9 @@ public static class RiyadhClock
     /// <summary>The calendar day of an instant in the organization time zone.</summary>
     public static DateOnly DayOf(DateTimeOffset instant) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime);
 
+    /// <summary>The last day of the working week that contains the day: the week runs Saturday to Friday, so a Friday is its own last day.</summary>
+    public static DateOnly EndOfWeek(DateOnly day) => day.AddDays(((int)DayOfWeek.Friday - (int)day.DayOfWeek + 7) % 7);
+
     /// <summary>The first instant (UTC) of a calendar day in the organization time zone.</summary>
     public static DateTimeOffset StartOfDay(DateOnly day)
     {
