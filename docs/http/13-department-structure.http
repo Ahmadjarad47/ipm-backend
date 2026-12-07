@@ -1,0 +1,141 @@
+### الجزء 13: الهيكلية (شجرة فولدرات وملفات لكل قسم)
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. حساب التطوير: admin / Admin12345
+### لازم خدمة التخزين شغّالة (docker compose up -d storage)، وإلا الرفع والرابط بيرجعوا 503 FileStorage.Unavailable (باقي الروابط بتشتغل).
+### الأقسام التجريبية (Seed:Demo): تقنية المعلومات عليه شجرة «Project Template» جاهزة (20 فولدر، بدون ملفات).
+### مفتاحا structure.manage وstructure.upload: الأول لمدير النظام، والتاني لمدير النظام وstaff وpmo.
+### الإعادة والحذف بيحتاجوا If-Match بقيمة ETag من آخر قراءة (بدونها 428، وقديمة 412).
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+@itId = 01970000-0000-7000-8020-000000000002
+
+### قسم جديد للتجربة (departments.manage)
+# @name department
+POST {{api}}/departments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "الدعم الفني (هيكلية)", "description": "تجربة الهيكلية" }
+
+###
+@departmentId = {{department.response.body.id}}
+
+### ─── الفولدرات ───────────────────────────────
+
+### كل فولدرات القسم مسطّحة ومرتّبة بالاسم (عرض القسم: departments.view_all، أو departments.view وأنت عضو بالقسم؛ غيره 403)
+### كل عنصر: id وparentId وname وfileCount (ملفات الفولدر نفسه) وversion
+GET {{api}}/departments/{{itId}}/folders
+Authorization: Bearer {{token}}
+
+### إضافة فولدر جذر (structure.manage) ← 201 وETag. الاسم من 1 إلى 120 بدون / أو \ (400 InvalidName)، فريد بين الإخوة (409 NameTaken)
+# @name root
+POST {{api}}/departments/{{departmentId}}/folders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Firmware" }
+
+###
+@rootId = {{root.response.body.id}}
+
+### فولدر فرعي: parentId من نفس القسم (404 NotFound غير هيك) والعمق الأقصى 10 (400 TooDeep)
+# @name child
+POST {{api}}/departments/{{departmentId}}/folders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "parentId": "{{rootId}}", "name": "Build" }
+
+###
+@childId = {{child.response.body.id}}
+
+### إعادة تسمية (If-Match): نفس قواعد الاسم، وما في نقل (الأب ما بيتغيّر)
+# @name renamed
+PUT {{api}}/department-folders/{{childId}}
+Authorization: Bearer {{token}}
+If-Match: {{child.response.headers.ETag}}
+Content-Type: application/json
+
+{ "name": "Release" }
+
+### استيراد شجرة فولدرات من zip (structure.manage): file (zip حتى 10 MB) وparentId اختياري (فاضي = الجذر)
+### بيقرأ أسماء الفولدرات بس، والملفات اللي جوّا الـ zip بتنتجاهل. بيندمج مع الموجود بنفس الاسم. اسم غلط أو أكثر من 500 فولدر ← 400 ImportInvalid وما بينضاف شي
+### الرد: { "created": 20, "existing": 0 }. ضع Project Template.zip جنب هالملف
+# @name import
+POST {{api}}/departments/{{departmentId}}/folders/import
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipmboundary
+
+--ipmboundary
+Content-Disposition: form-data; name="parentId"
+
+{{rootId}}
+--ipmboundary
+Content-Disposition: form-data; name="file"; filename="Project Template.zip"
+Content-Type: application/zip
+
+< ./Project Template.zip
+--ipmboundary--
+
+### ─── الملفات ─────────────────────────────────
+
+### رفع ملفات لفولدر: structure.upload لفولدرات قسمك الحالي، أو structure.manage لأي قسم بتقدر تشوفه (غيره 403). files من 1 إلى 10 (الحقل بيتكرر)
+### كل الامتدادات مسموحة (hex وexe وbin…). كل ملف أكبر من 0 وحتى Storage MaxFileMb (200). يا كل الملفات يا ولا واحد.
+### 201 بقائمة الملفات. 400 TooMany / Empty / TooLarge، و409 للقسم المعطّل، و503 إذا التخزين واقف
+# @name upload
+POST {{api}}/department-folders/{{rootId}}/files
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipmboundary
+
+--ipmboundary
+Content-Disposition: form-data; name="files"; filename="main.hex"
+Content-Type: text/plain
+
+:020000040000FA
+:00000001FF
+--ipmboundary
+Content-Disposition: form-data; name="files"; filename="notes.txt"
+Content-Type: text/plain
+
+ملاحظات الإصدار
+--ipmboundary--
+
+###
+@fileId = {{upload.response.body.$[0].id}}
+
+### ملفات الفولدر، الأحدث أولاً: id وfileName وsize (بايت) وcontentType وuploadedBy وuploadedByName وcreatedAt
+GET {{api}}/department-folders/{{rootId}}/files
+Authorization: Bearer {{token}}
+
+### رابط تنزيل مؤقت (عرض القسم): { url, expiresAt }. الرابط موقّع من مخزن الملفات وصالح 5 دقائق، بيحمّل الملف كمرفق بالاسم الأصلي
+### كل طلب رابط بيتسجّل بالتدقيق (departmentFile.downloaded). افتح url بالمتصفح أو curl -OJ
+# @name link
+GET {{api}}/department-files/{{fileId}}/link
+Authorization: Bearer {{token}}
+
+### سجل التدقيق لتنزيلات الملف
+GET {{api}}/audit?subjectId={{fileId}}&action=departmentFile.downloaded
+Authorization: Bearer {{token}}
+
+### حذف ملف ← 204: structure.manage لأي ملف، أو الرافع نفسه (ومعه structure.upload وهو لسا عضو بالقسم)، غيرهم 403. حذف ناعم والكائن بيضل بالمخزن
+DELETE {{api}}/department-files/{{fileId}}
+Authorization: Bearer {{token}}
+
+### ─── حذف فولدر ───────────────────────────────
+
+### حذف فولدر وكل اللي تحته (If-Match): حذف ناعم بمعاملة وحدة. الرد: { "folders": 2, "files": 1 }
+### القسم المعطّل: القراءة والرابط شغّالين وأي كتابة ← 409 Department.Inactive
+DELETE {{api}}/department-folders/{{rootId}}
+Authorization: Bearer {{token}}
+If-Match: {{root.response.headers.ETag}}

@@ -13,15 +13,15 @@ public sealed class RolesTests(ApiFactory factory)
     private static readonly Uri Roles = new("/api/v1/roles", UriKind.Relative);
 
     [Fact]
-    public async Task The_catalog_lists_the_46_keys_in_eleven_groups_with_arabic_labels()
+    public async Task The_catalog_lists_the_48_keys_in_twelve_groups_with_arabic_labels()
     {
         using var admin = await factory.AdminClientAsync();
 
         var groups = await ReadAsync(await admin.GetAsync(new Uri("/api/v1/permissions", UriKind.Relative)));
 
-        Assert.Equal(11, groups.GetArrayLength());
+        Assert.Equal(12, groups.GetArrayLength());
         var keys = groups.EnumerateArray().SelectMany(g => g.GetProperty("permissions").EnumerateArray()).ToList();
-        Assert.Equal(46, keys.Count);
+        Assert.Equal(48, keys.Count);
         Assert.All(keys, k => Assert.Contains(k.GetProperty("label").GetString()!, c => c is >= '؀' and <= 'ۿ'));
     }
 
@@ -136,7 +136,7 @@ public sealed class RolesTests(ApiFactory factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.StartsWith("custom_", role.GetProperty("key").GetString(), StringComparison.Ordinal);
         Assert.False(role.GetProperty("isBuiltIn").GetBoolean());
-        Assert.Equal([Permissions.DashboardView], role.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
+        Assert.Equal([Permissions.DashboardView, Permissions.StructureUpload], role.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()));
     }
 
     [Fact]

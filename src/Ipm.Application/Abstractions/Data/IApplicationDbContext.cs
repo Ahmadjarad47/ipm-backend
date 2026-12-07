@@ -52,6 +52,9 @@ public interface IApplicationDbContext
 
     DbSet<Comment> Comments { get; }
 
+    // Part 05d: files attached to comments.
+    DbSet<CommentAttachment> CommentAttachments { get; }
+
     // Part 06: approvals.
     DbSet<ApprovalTemplate> ApprovalTemplates { get; }
 
@@ -77,6 +80,11 @@ public interface IApplicationDbContext
     DbSet<Department> Departments { get; }
 
     DbSet<DepartmentMembership> DepartmentMemberships { get; }
+
+    // Part 13: the structure (folders and files) of a department.
+    DbSet<DepartmentFolder> DepartmentFolders { get; }
+
+    DbSet<DepartmentFile> DepartmentFiles { get; }
 
     DbSet<WorkItemAssignment> WorkItemAssignments { get; }
 }

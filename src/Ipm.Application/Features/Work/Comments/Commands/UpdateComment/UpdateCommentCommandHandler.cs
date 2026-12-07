@@ -48,6 +48,7 @@ internal sealed class UpdateCommentCommandHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return comment.ToResponse();
+        var files = await CommentAttachmentMapping.OfCommentsAsync(db, [comment.Id], cancellationToken);
+        return comment.ToResponse(files[comment.Id]);
     }
 }

@@ -25,6 +25,10 @@ builder.Services
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower, allowIntegerValues: false)));
 
+// Spec 13 R7: one upload carries up to ten files of the largest size, so a multipart body may be as long as all of them (the default is 128 MB).
+builder.Services.AddOptions<Microsoft.AspNetCore.Http.Features.FormOptions>().Configure<Ipm.Application.Abstractions.Storage.FileStorageLimits>(
+    (form, limits) => form.MultipartBodyLengthLimit = limits.MaxFileBytes * Ipm.Domain.Organization.DepartmentFile.MaxFilesPerUpload);
+
 builder.Services.AddArabicProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>

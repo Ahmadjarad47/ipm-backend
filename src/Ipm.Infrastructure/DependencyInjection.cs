@@ -50,6 +50,12 @@ public static class DependencyInjection
         });
         services.AddSingleton<ICacheService, RedisCacheService>();
 
+        // Spec 05d: file bytes in an S3 compatible store (SeaweedFS, MinIO, AWS). Without settings the API still starts and file operations answer 503.
+        services.Configure<Storage.StorageOptions>(configuration.GetSection(Storage.StorageOptions.Section));
+        services.AddSingleton<Ipm.Application.Abstractions.Storage.IFileStorage, Storage.S3FileStorage>();
+        services.AddSingleton(sp => new Ipm.Application.Abstractions.Storage.FileStorageLimits(
+            Math.Max(1, sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<Storage.StorageOptions>>().Value.MaxFileMb)));
+
         services.AddHealthChecks()
             .AddNpgSql(database, name: "postgresql")
             .AddRedis(cache, name: "redis");
@@ -95,10 +101,12 @@ public static class DependencyInjection
     public static async Task SeedDatabaseAsync(this IServiceProvider services, IConfiguration configuration)
     {
         await IdentitySeeder.SeedAsync(services, configuration);
+        await DepartmentStructureSeeder.SeedAsync(services, configuration);
         await SettingsSeeder.SeedAsync(services);
         await ConfigSeeder.SeedAsync(services, configuration);
         await ProjectsSeeder.SeedAsync(services, configuration);
         await WorkSeeder.SeedAsync(services, configuration);
+        await CommentAttachmentsSeeder.SeedAsync(services, configuration);
         await ApprovalsSeeder.SeedAsync(services, configuration);
         await GitSeeder.SeedAsync(services, configuration);
         await ActivitySeeder.SeedAsync(services, configuration);

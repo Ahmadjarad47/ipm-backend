@@ -18,7 +18,7 @@ Organisations run their projects across chat threads, spreadsheets and tools tha
 
 The result is an Arabic-first, self-hosted platform in the spirit of OpenProject and Jira, focused on governance and auditability. It exposes **130+ REST endpoints** and is covered by **400+ automated tests**.
 
-**Stack:** .NET 10 · Clean Architecture · CQRS (Mediator) · EF Core + PostgreSQL 17 · Redis 7 · SignalR · FluentValidation · Serilog + Seq · Scalar (OpenAPI).
+**Stack:** .NET 10 · Clean Architecture · CQRS (Mediator) · EF Core + PostgreSQL 17 · Redis 7 · S3 file store (SeaweedFS) · SignalR · FluentValidation · Serilog + Seq · Scalar (OpenAPI).
 
 ## Capabilities
 
@@ -47,7 +47,7 @@ docker compose up -d --build     # Postgres :55432, Redis :6379, Seq :5341, API 
 Run the API from source against containerised dependencies:
 
 ```powershell
-docker compose up -d postgres redis seq
+docker compose up -d postgres redis seq storage
 dotnet run --project src/Ipm.Api        # http://localhost:5150
 ```
 
@@ -88,7 +88,7 @@ dotnet test Ipm.slnx             # integration tests need Docker (Testcontainers
 |---|---|
 | `Ipm.Domain.UnitTests` | domain rules and invariants |
 | `Ipm.ArchitectureTests` | enforces layer dependencies and folder/type conventions |
-| `Ipm.IntegrationTests` | full HTTP stack on real PostgreSQL + Redis, SignalR client tests |
+| `Ipm.IntegrationTests` | full HTTP stack on real PostgreSQL + Redis + SeaweedFS (S3), SignalR client tests |
 
 ## Architecture
 
@@ -125,6 +125,7 @@ Cross-cutting conventions:
 | 04 | Projects | [04-projects](docs/modules/04-projects.md) |
 | 05 | Work items | [05-work-items](docs/modules/05-work-items.md) |
 | 05b | Relations & comments | [05b-relations-comments](docs/modules/05b-relations-comments.md) |
+| 05d | Comment attachments | [05d-comment-attachments](docs/modules/05d-comment-attachments.md) |
 | 06 | Approvals engine | [06-approvals](docs/modules/06-approvals.md) |
 | 06b | Sensitive changes | [06b-sensitive-changes](docs/modules/06b-sensitive-changes.md) |
 | 07 | Git integration | [07-git-integration](docs/modules/07-git-integration.md) |
@@ -133,8 +134,12 @@ Cross-cutting conventions:
 | 10 | Reports | [10-reports](docs/modules/10-reports.md) |
 
 | 11 | Telegram notifications | [11-telegram-notifications](docs/modules/11-telegram-notifications.md) |
+| 12 | Departments | [12-departments](docs/modules/12-departments.md) |
+| 13 | Department structure (folders and files) | [13-department-structure](docs/modules/13-department-structure.md) |
 
-Attachments are out of scope for the first release (owner decision): the `files.*` permissions and attachment settings exist and are stored, but upload/download is not implemented.
+Files can be attached to comments (part 05d). Bytes live in any S3-compatible store (SeaweedFS in development and tests, set `Storage__Endpoint/AccessKey/SecretKey/Bucket`); without those settings the API still starts and uploads/downloads answer 503. The general attachments tab (project / work item) is not implemented.
+
+Each department has a folder tree with files (part 13, «الهيكلية»): `GET /departments/{id}/folders`, folder create / rename / delete / zip import, multipart file upload (1-10 files, any extension) and `GET /department-files/{id}/link`, a signed link (valid 5 minutes) that downloads the file as an attachment straight from the store. It uses the same S3 store and `Storage__*` settings as part 05d, plus two more: `Storage__PublicEndpoint` is the address the user's browser reaches the store at (it is part of the signed links; empty means the same as `Storage__Endpoint`, in development `http://localhost:8433`) and `Storage__MaxFileMb` (default 200) is the largest file. Uploads go through the API, and the request size limit is raised for that route only. Without store settings everything except uploading and downloading still works and those answer 503 `FileStorage.Unavailable`.
 
 ## Delivery process
 
