@@ -93,8 +93,8 @@ public static class IdentitySeeder
         [
             Role.CreateBuiltIn(RoleIds.SystemAdmin, "system_admin", "مدير النظام", "الإعدادات العامة والأدوار وربط Git والتدقيق.", RoleScope.System, Permissions.All),
             Role.CreateBuiltIn(RoleIds.Pmo, "pmo", "مكتب إدارة المشاريع", "إنشاء المشاريع ومتابعة لوحة المؤشرات.", RoleScope.System,
-                [Permissions.ProjectsCreate, Permissions.DashboardView, Permissions.ReportsView, Permissions.WorkItemTypesView]),
-            Role.CreateBuiltIn(RoleIds.Staff, "staff", "موظف", "الوصول الأساسي للوحة القيادة.", RoleScope.System, [Permissions.DashboardView]),
+                [Permissions.ProjectsCreate, Permissions.DashboardView, Permissions.ReportsView, Permissions.WorkItemTypesView, Permissions.StructureUpload]),
+            Role.CreateBuiltIn(RoleIds.Staff, "staff", "موظف", "الوصول الأساسي للوحة القيادة.", RoleScope.System, [Permissions.DashboardView, Permissions.StructureUpload]),
             Role.CreateBuiltIn(RoleIds.ProjectManager, "project_manager", "مدير مشروع", "إدارة المشروع والأعضاء والمهام ورفع طلبات الموافقة.", RoleScope.Project, projectManager),
             Role.CreateBuiltIn(RoleIds.Approver, "approver", "مشرف / معتمد", "مراجعة الطلبات في المرحلة المخصصة وإصدار القرار.", RoleScope.Project, approver),
             Role.CreateBuiltIn(RoleIds.TeamMember, "team_member", "عضو فريق", "تنفيذ المهام وتحديث الحقول والتعليق.", RoleScope.Project, teamMember),

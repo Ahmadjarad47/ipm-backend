@@ -1,0 +1,128 @@
+### الجزء 05d: مرفقات التعليقات
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. حساب التطوير: admin / Admin12345
+### لازم خدمة التخزين شغّالة (docker compose up -d storage)، وإلا الرفع والتنزيل بيرجعوا 503 File.StorageUnavailable.
+### الحد والأنواع من الإعدادات (attachmentMaxMb، attachmentExtensions)، والملفات التنفيذية ممنوعة دائماً. أقصى عدد 5 ملفات بالتعليق.
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### مراجع نحتاجها
+# @name projects
+GET {{api}}/projects?q=erp
+Authorization: Bearer {{token}}
+
+###
+@projectId = {{projects.response.body.$.items[0].id}}
+
+###
+# @name items
+GET {{api}}/work-items?projectId={{projectId}}&sort=ref&pageSize=12
+Authorization: Bearer {{token}}
+
+###
+@itemA = {{items.response.body.$.items[3].id}}
+
+### ─── رفع ملفات مع تعليق ──────────────────────
+
+### تعليق بنص وملف نصي (comments.create + files.upload). subjectType: project أو work-item. body اختياري إذا في ملف. files من 1 إلى 5 (الحقل بيتكرر)
+### 201 بنفس CommentResponse مع attachments وETag. 400 TooMany / Empty / TooLarge / TypeNotAllowed، و503 إذا التخزين واقف
+# @name upload
+POST {{api}}/comments/with-files
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipmboundary
+
+--ipmboundary
+Content-Disposition: form-data; name="subjectType"
+
+work-item
+--ipmboundary
+Content-Disposition: form-data; name="subjectId"
+
+{{itemA}}
+--ipmboundary
+Content-Disposition: form-data; name="body"
+
+مرفق ملاحظات الاجتماع
+--ipmboundary
+Content-Disposition: form-data; name="files"; filename="notes.txt"
+Content-Type: text/plain
+
+ملاحظات اجتماع المراجعة الأسبوعي.
+البند الأول: الموافقة على ثلاث مراحل.
+--ipmboundary--
+
+###
+@commentId = {{upload.response.body.$.id}}
+@attachmentId = {{upload.response.body.$.attachments[0].id}}
+
+### ملف بدون نص (النص اختياري مع الملفات). الاسم بيتنضّف من المسارات: ../../report.csv ← report.csv
+POST {{api}}/comments/with-files
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipmboundary
+
+--ipmboundary
+Content-Disposition: form-data; name="subjectType"
+
+project
+--ipmboundary
+Content-Disposition: form-data; name="subjectId"
+
+{{projectId}}
+--ipmboundary
+Content-Disposition: form-data; name="files"; filename="../../report.csv"
+Content-Type: text/csv
+
+id,title
+1,مثال
+--ipmboundary--
+
+### امتداد تنفيذي ← 400 CommentAttachment.TypeNotAllowed (وما بيتحفظ شي)
+POST {{api}}/comments/with-files
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipmboundary
+
+--ipmboundary
+Content-Disposition: form-data; name="subjectType"
+
+project
+--ipmboundary
+Content-Disposition: form-data; name="subjectId"
+
+{{projectId}}
+--ipmboundary
+Content-Disposition: form-data; name="files"; filename="setup.exe"
+Content-Type: application/octet-stream
+
+MZ
+--ipmboundary--
+
+### ─── القراءة ──────────────────────────────
+
+### تعليقات عنصر: كل تعليق فيه attachments: [{ id, fileName, contentType, size }] (فاضية للتعليق المحذوف)
+GET {{api}}/comments?subjectType=work-item&subjectId={{itemA}}&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### ─── التنزيل ──────────────────────────────
+
+### تنزيل ملف (رؤية المشروع + files.download). attachment بالاسم الأصلي، وX-Content-Type-Options: nosniff. وبيتسجّل بالتدقيق (commentAttachment.downloaded)
+GET {{api}}/comments/{{commentId}}/attachments/{{attachmentId}}
+Authorization: Bearer {{token}}
+
+### معاينة صورة (png jpg jpeg gif فقط): ?inline=true بيرجّع Content-Disposition: inline. الباقي (pdf، txt…) بيضل attachment
+GET {{api}}/comments/{{commentId}}/attachments/{{attachmentId}}?inline=true
+Authorization: Bearer {{token}}
+
+### التنزيل بالسجل: كل تنزيل سطر commentAttachment.downloaded، والرفع commentAttachment.created
+GET {{api}}/audit?projectId={{projectId}}&pageSize=20
+Authorization: Bearer {{token}}

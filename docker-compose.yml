@@ -1,6 +1,6 @@
-# Local development stack: PostgreSQL, Redis, Seq and the API itself.
+# Local development stack: PostgreSQL, Redis, Seq, the S3 file store and the API itself.
 #   docker compose up -d --build   → API on http://localhost:8080 (/health, /docs)
-#   docker compose up -d postgres redis seq   → dependencies only, then `dotnet run` the API (port 5150)
+#   docker compose up -d postgres redis seq storage   → dependencies only, then `dotnet run` the API (port 5150)
 # Credentials here are for local development; production uses environment variables.
 services:
   postgres:
@@ -37,6 +37,18 @@ services:
     ports: ["5341:80"]
     volumes: [seqdata:/data]
 
+  # S3-compatible file store for comment attachments (spec 05d). SeaweedFS, because MinIO no longer publishes its free image; any S3 service works: set Storage__* on the api.
+  # 8433 on the host: 8333 is taken when the sibling erp101 stack runs.
+  storage:
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    container_name: ipm-storage
+    command: server -s3 -dir=/data -volume.max=20
+    environment:
+      AWS_ACCESS_KEY_ID: ipm_dev
+      AWS_SECRET_ACCESS_KEY: ipm_dev_secret
+    ports: ["127.0.0.1:8433:8333"]
+    volumes: [storagedata:/data]
+
   api:
     build: .
     image: ipm-api:dev
@@ -46,6 +58,11 @@ services:
       ConnectionStrings__Database: Host=postgres;Port=5432;Database=ipm;Username=ipm;Password=ipm_dev;Gss Encryption Mode=Disable
       ConnectionStrings__Cache: redis:6379
       Serilog__WriteTo__1__Args__serverUrl: http://seq
+      Storage__Endpoint: http://storage:8333
+      # The address the browser reaches the store at: it is inside the signed download links of the department structure (spec 13).
+      Storage__PublicEndpoint: http://localhost:8433
+      Storage__AccessKey: ipm_dev
+      Storage__SecretKey: ipm_dev_secret
       Database__MigrateOnStartup: "true"
       OpenApi__Enabled: "true"
       # Real data only: no demo users, projects or notifications (set to "true" for a demo database).
@@ -61,6 +78,7 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
       seq: { condition: service_started }
+      storage: { condition: service_started }
     restart: unless-stopped
 
   web:
@@ -76,3 +94,4 @@ volumes:
   pgdata:
   redisdata:
   seqdata:
+  storagedata:

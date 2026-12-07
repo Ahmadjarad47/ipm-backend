@@ -20,4 +20,7 @@ public static class CommentErrors
 
     /// <summary>R14, R15.</summary>
     public static readonly Error Deleted = Error.Failure("Comment.Deleted", "التعليق محذوف.");
+
+    /// <summary>05d R2, R3: the text or the files of a comment with files are not valid.</summary>
+    public static Error Invalid(string description) => Error.Validation("Comment.Invalid", description);
 }

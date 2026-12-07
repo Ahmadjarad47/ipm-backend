@@ -1,7 +1,7 @@
 namespace Ipm.Domain.Identity;
 
 /// <summary>
-/// The 46 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
+/// The 48 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
 /// They are code, not data: every endpoint names the one it needs; who holds them is configured through roles.
 /// Adding a key here gives it to the built-in <c>system_admin</c> role at the next start (the seeder syncs it).
 /// </summary>
@@ -64,6 +64,9 @@ public static class Permissions
     public const string DepartmentsManage = "departments.manage";
     public const string DepartmentsTasksView = "departments.tasks.view";
 
+    public const string StructureManage = "structure.manage";
+    public const string StructureUpload = "structure.upload";
+
     public static readonly IReadOnlyList<PermissionGroup> Groups =
     [
         Group("projects", "المشاريع",
@@ -123,6 +126,9 @@ public static class Permissions
             (DepartmentsViewAll, "عرض كل الأقسام وأرشيفها ولوحات قيادتها"),
             (DepartmentsManage, "إنشاء الأقسام وتعديلها وتعطيلها"),
             (DepartmentsTasksView, "عرض أعمال القسم حتى خارج مشاريعك")),
+        Group("structure", "الهيكلية",
+            (StructureManage, "إدارة فولدرات الهيكلية: إضافتها وتسميتها وحذفها والاستيراد من zip، وحذف أي ملف"),
+            (StructureUpload, "رفع الملفات لفولدرات قسمك وحذف ملفاتك")),
     ];
 
     /// <summary>Every key, in catalog order.</summary>

@@ -44,13 +44,13 @@ public sealed class AuthTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Scenario_1_the_administrator_holds_all_46_permissions()
+    public async Task Scenario_1_the_administrator_holds_all_48_permissions()
     {
         using var admin = await factory.AdminClientAsync();
 
         var me = await ReadAsync(await admin.GetAsync(new Uri("/api/v1/auth/me", UriKind.Relative)));
 
-        Assert.Equal(46, me.GetProperty("systemPermissions").GetArrayLength());
+        Assert.Equal(48, me.GetProperty("systemPermissions").GetArrayLength());
         Assert.Equal("admin", me.GetProperty("user").GetProperty("username").GetString());
         Assert.False(me.GetProperty("mustChangePassword").GetBoolean());
     }

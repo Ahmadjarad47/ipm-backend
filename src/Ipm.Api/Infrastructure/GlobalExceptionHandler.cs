@@ -19,6 +19,7 @@ public sealed partial class GlobalExceptionHandler(
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
     private const string DepartmentNameIndex = "ix_departments_normalized_name";
+    private const string FolderSiblingNameIndex = "ix_department_folders_sibling_name";
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
@@ -49,6 +50,17 @@ public sealed partial class GlobalExceptionHandler(
                 Status = StatusCodes.Status409Conflict,
                 Detail = DepartmentErrors.NameTaken.Description,
                 Extensions = { ["code"] = DepartmentErrors.NameTaken.Code },
+            },
+
+            // Two requests racing for one folder name between siblings (spec 13 R2).
+            DbUpdateException
+            {
+                InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: FolderSiblingNameIndex },
+            } => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Detail = DepartmentFolderErrors.NameTaken.Description,
+                Extensions = { ["code"] = DepartmentFolderErrors.NameTaken.Code },
             },
 
             // Handlers check uniqueness first; this only catches two requests racing for the same code.

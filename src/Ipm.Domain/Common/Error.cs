@@ -12,6 +12,7 @@ public enum ErrorType
     Unauthorized = 6,
     TooManyRequests = 7,
     BadGateway = 8,
+    Unavailable = 9,
 }
 
 /// <summary>
@@ -40,6 +41,9 @@ public sealed record Error(string Code, string Description, ErrorType Type)
 
     /// <summary>An external service (a Git server) did not answer as needed.</summary>
     public static Error BadGateway(string code, string description) => new(code, description, ErrorType.BadGateway);
+
+    /// <summary>A service this request depends on (the file store) is down or not configured (503).</summary>
+    public static Error Unavailable(string code, string description) => new(code, description, ErrorType.Unavailable);
 
     /// <summary>The record was saved by someone else since the caller read it (stale ETag / version).</summary>
     public static readonly Error StaleVersion = PreconditionFailed(

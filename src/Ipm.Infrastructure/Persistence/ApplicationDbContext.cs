@@ -51,6 +51,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<Comment> Comments => Set<Comment>();
 
+    public DbSet<CommentAttachment> CommentAttachments => Set<CommentAttachment>();
+
     public DbSet<ApprovalTemplate> ApprovalTemplates => Set<ApprovalTemplate>();
 
     public DbSet<ApprovalRequest> ApprovalRequests => Set<ApprovalRequest>();
@@ -72,6 +74,10 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Department> Departments => Set<Department>();
 
     public DbSet<DepartmentMembership> DepartmentMemberships => Set<DepartmentMembership>();
+
+    public DbSet<DepartmentFolder> DepartmentFolders => Set<DepartmentFolder>();
+
+    public DbSet<DepartmentFile> DepartmentFiles => Set<DepartmentFile>();
 
     public DbSet<WorkItemAssignment> WorkItemAssignments => Set<WorkItemAssignment>();
 
