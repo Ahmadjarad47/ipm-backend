@@ -3,6 +3,8 @@
 REST + real-time API for the **Internal Project Management (IPM)** system (SRS `IPM-SRS-001 v1.1`).
 Built module by module following the [delivery pipeline](docs/MODULE-PIPELINE.md) and the [roadmap](docs/ROADMAP.md).
 
+> **A Raad product, open source.** IPM is developed for **Raad** and published under the MIT license. Built by [Ahmad Jarad](https://github.com/Ahmadjarad47).
+
 > Front end: [`ipm-web`](https://github.com/Ahmadjarad47/ipm-web) (Angular 22).
 
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white) ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white) ![SignalR](https://img.shields.io/badge/real--time-SignalR-512BD4) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
