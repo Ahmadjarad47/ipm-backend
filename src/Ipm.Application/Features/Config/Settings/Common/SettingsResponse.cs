@@ -12,4 +12,5 @@ public sealed record SettingsResponse(
     int AuditRetentionDays,
     bool ProjectsPrivateByDefault,
     IReadOnlyList<Guid> ProgressIncludedTypeIds,
-    uint Version);
+    uint Version,
+    Ipm.Domain.Config.ProgressMode ProgressMode = Ipm.Domain.Config.ProgressMode.Manual);

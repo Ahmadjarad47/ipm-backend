@@ -81,6 +81,16 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<WorkItemAssignment> WorkItemAssignments => Set<WorkItemAssignment>();
 
+    public DbSet<ProjectVersion> ProjectVersions => Set<ProjectVersion>();
+
+    public DbSet<ProjectField> ProjectFields => Set<ProjectField>();
+
+    public DbSet<ProjectFieldSection> ProjectFieldSections => Set<ProjectFieldSection>();
+
+    public DbSet<WorkItemAttachment> WorkItemAttachments => Set<WorkItemAttachment>();
+
+    public DbSet<WorkItemWatcher> WorkItemWatchers => Set<WorkItemWatcher>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();

@@ -17,6 +17,7 @@ namespace Ipm.Application.Features.Activity.Notifications.Handlers;
 internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
     IDomainEventHandler<WorkItemAssigneesChanged>,
     IDomainEventHandler<WorkItemStatusChanged>,
+    IDomainEventHandler<CommentAdded>,
     IDomainEventHandler<ProjectMembersChanged>,
     IDomainEventHandler<ProjectStatusChanged>,
     IDomainEventHandler<CommentMentioned>,
@@ -43,10 +44,31 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
     public Task Handle(WorkItemStatusChanged e, CancellationToken ct) => RunAsync(async (db, emit) =>
     {
         var assignees = await db.WorkItems.AsNoTracking().Where(i => i.Id == e.WorkItemId).Select(i => i.AssigneeIds).SingleOrDefaultAsync(ct);
+        var watchers = await WatchersAsync(db, e.WorkItemId, e.ProjectId, ct); // spec 14 R12, once each with the assignees
         var names = await StatusNamesAsync(db, e.FromStatusId, e.ToStatusId, ct);
         await emit.EmitAsync(
-            NotificationKinds.WorkItemStatusChanged, assignees ?? [], "تغيّرت حالة عمل", $"{e.Ref}: {names[e.FromStatusId]} ← {names[e.ToStatusId]}",
+            NotificationKinds.WorkItemStatusChanged, (assignees ?? []).Union(watchers), "تغيّرت حالة عمل", $"{e.Ref}: {names[e.FromStatusId]} ← {names[e.ToStatusId]}",
             ItemLink(e.WorkItemId), e.ProjectId, "work-item", e.WorkItemId, ct);
+    }, ct);
+
+    /// <summary>Spec 14 R12: a new comment on a work item reaches its watchers, except the author and those it mentions (they get a mention).</summary>
+    public Task Handle(CommentAdded e, CancellationToken ct) => RunAsync(async (db, emit) =>
+    {
+        if (e.SubjectType != CommentSubjectType.WorkItem)
+        {
+            return;
+        }
+
+        var item = await db.WorkItems.AsNoTracking().Where(i => i.Id == e.SubjectId).Select(i => new { i.ProjectId, i.Ref }).SingleOrDefaultAsync(ct);
+        if (item is null)
+        {
+            return;
+        }
+
+        var watchers = await WatchersAsync(db, e.SubjectId, item.ProjectId, ct);
+        await emit.EmitAsync(
+            NotificationKinds.WorkItemCommented, watchers.Where(w => w != e.AuthorId && !e.Mentioned.Contains(w)), "تعليق جديد على عمل تتابعه",
+            $"{item.Ref}: {e.Preview}", ItemLink(e.SubjectId), item.ProjectId, "work-item", e.SubjectId, ct);
     }, ct);
 
     public Task Handle(ProjectMembersChanged e, CancellationToken ct) => RunAsync(async (db, emit) =>
@@ -158,6 +180,15 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
                 NotificationKinds.GitPrMerged, item.AssigneeIds, "دُمج Pull Request مرتبط", $"{item.Ref}: {e.Title}", ItemLink(item.Id), e.ProjectId, "work-item", item.Id, ct);
         }
     }, ct);
+
+    /// <summary>Spec 14 R11: watchers who are still members of the project and active.</summary>
+    private static async Task<List<Guid>> WatchersAsync(IApplicationDbContext db, Guid workItemId, Guid projectId, CancellationToken ct) =>
+        await db.WorkItemWatchers.AsNoTracking()
+            .Where(w => w.WorkItemId == workItemId)
+            .Where(w => db.ProjectMembers.Any(m => m.ProjectId == projectId && m.UserId == w.UserId))
+            .Where(w => db.Users.Any(u => u.Id == w.UserId && u.IsActive))
+            .Select(w => w.UserId)
+            .ToListAsync(ct);
 
     private static async Task<Dictionary<Guid, string>> StatusNamesAsync(IApplicationDbContext db, Guid from, Guid to, CancellationToken ct)
     {

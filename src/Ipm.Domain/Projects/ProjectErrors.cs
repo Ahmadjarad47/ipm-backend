@@ -80,4 +80,23 @@ public static class ProjectErrors
     /// <summary>R13.</summary>
     public static readonly Error WorkflowOverrideInvalid = Error.Failure(
         "Project.WorkflowOverrideInvalid", "استثناء سير العمل غير صالح: النوع أو سير العمل غير موجود، أو سير العمل ليس للأعمال.");
+
+    /// <summary>Spec 14 R1.</summary>
+    public static readonly Error ParentInvalid = Error.Failure(
+        "Project.ParentInvalid", "المشروع الأب غير موجود أو لا تملك صلاحية تعديله.");
+
+    /// <summary>Spec 14 R1.</summary>
+    public static readonly Error ParentCycle = Error.Failure(
+        "Project.ParentCycle", "لا يمكن جعل المشروع تابعاً لنفسه أو لأحد مشاريعه الفرعية.");
+
+    /// <summary>Spec 14 R1, R3.</summary>
+    public static readonly Error ParentArchived = Error.Failure("Project.ParentArchived", "المشروع الأب مؤرشف.");
+
+    /// <summary>Spec 14 R3.</summary>
+    public static Error HasActiveChildren(IEnumerable<string> codes) => Error.Failure(
+        "Project.HasActiveChildren", $"لا يمكن أرشفة المشروع قبل أرشفة مشاريعه الفرعية: {string.Join("، ", codes)}.");
+
+    /// <summary>Spec 14 R6.</summary>
+    public static readonly Error HealthInvalid = Error.Validation(
+        "Project.HealthInvalid", "حالة سير المشروع غير صالحة، والشرح لا يزيد على 4000 حرف.");
 }

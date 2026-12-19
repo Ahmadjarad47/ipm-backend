@@ -23,11 +23,13 @@ internal sealed class GetProjectsEndpoint : IEndpoint
                     string? sort = null,
                     bool desc = false,
                     int page = 1,
-                    int pageSize = 50) =>
+                    int pageSize = 50,
+                    Guid? parentId = null,
+                    bool? topLevel = null) =>
                 (await sender.Send(
-                    new GetProjectsQuery(q, statusId, ownerId, memberId, archived, startFrom, startTo, endFrom, endTo, sort, desc, new PageRequest(page, pageSize)), ct))
+                    new GetProjectsQuery(q, statusId, ownerId, memberId, archived, startFrom, startTo, endFrom, endTo, sort, desc, new PageRequest(page, pageSize), parentId, topLevel), ct))
                     .ToHttpResult())
             .WithTags(ProjectsTags.Projects)
             .WithSummary("المشاريع التي تراها مع البحث والترقيم")
-            .WithDescription("مدير النظام بيشوف الكل، وغيره بيشوف مشاريعه (اللي دوره فيها بيمنح projects.view). q بالرمز أو الاسم. sort: code name startDate endDate، و desc=true للتنازلي. pageSize حتى 200.");
+            .WithDescription("مدير النظام بيشوف الكل، وغيره بيشوف مشاريعه (اللي دوره فيها بيمنح projects.view). q بالرمز أو الاسم. sort: code name startDate endDate، و desc=true للتنازلي. pageSize حتى 200. parentId للمشاريع الفرعية لمشروع، و topLevel=true للمشاريع الرئيسية فقط.");
 }

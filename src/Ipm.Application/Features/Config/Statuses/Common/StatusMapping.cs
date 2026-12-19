@@ -14,5 +14,6 @@ internal static class StatusMapping
         status.Scope,
         status.SortOrder,
         status.IsActive,
-        status.Version);
+        status.Version,
+        status.ProgressPercent);
 }

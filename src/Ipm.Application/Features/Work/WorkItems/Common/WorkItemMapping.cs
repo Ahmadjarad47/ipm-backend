@@ -22,5 +22,10 @@ internal static class WorkItemMapping
         item.CreatedBy,
         item.CreatedAt,
         item.CompletedAt,
-        item.Version);
+        item.Version,
+        AccountableId: item.AccountableId,
+        VersionId: item.VersionId,
+        EstimateHours: item.EstimateHours,
+        RemainingHours: item.RemainingHours,
+        ProgressPercent: item.ProgressPercent);
 }

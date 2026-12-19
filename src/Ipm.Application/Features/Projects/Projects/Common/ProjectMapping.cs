@@ -19,5 +19,12 @@ internal static class ProjectMapping
         project.DefaultTypeId,
         project.WorkflowOverrides.ToDictionary(o => o.TypeId, o => o.WorkflowId),
         project.Version,
-        RefPattern: project.RefPattern);
+        RefPattern: project.RefPattern,
+        ParentId: project.ParentId,
+        Children: [],
+        Fields: project.Fields,
+        Health: project.Health,
+        HealthNote: project.HealthNote,
+        HealthUpdatedAt: project.HealthUpdatedAt,
+        HealthUpdatedBy: project.HealthUpdatedBy);
 }

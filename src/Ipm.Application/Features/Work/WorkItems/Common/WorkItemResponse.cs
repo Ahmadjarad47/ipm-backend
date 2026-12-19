@@ -26,4 +26,13 @@ public sealed record WorkItemResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
     uint Version,
-    DevIndicator? Dev = null);
+    DevIndicator? Dev = null,
+    Guid? AccountableId = null,
+    Guid? VersionId = null,
+    decimal? EstimateHours = null,
+    decimal? RemainingHours = null,
+    int? ProgressPercent = null,
+    WorkItemTotals? Totals = null,
+    int WatcherCount = 0,
+    bool IsWatching = false,
+    int AttachmentCount = 0);

@@ -21,7 +21,7 @@ public sealed class RolesTests(ApiFactory factory)
 
         Assert.Equal(12, groups.GetArrayLength());
         var keys = groups.EnumerateArray().SelectMany(g => g.GetProperty("permissions").EnumerateArray()).ToList();
-        Assert.Equal(48, keys.Count);
+        Assert.Equal(49, keys.Count);
         Assert.All(keys, k => Assert.Contains(k.GetProperty("label").GetString()!, c => c is >= '؀' and <= 'ۿ'));
     }
 

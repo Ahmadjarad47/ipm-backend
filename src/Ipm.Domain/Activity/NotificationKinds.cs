@@ -6,6 +6,7 @@ public static class NotificationKinds
     public const string WorkItemAssigned = "work-item.assigned";
     public const string WorkItemUnassigned = "work-item.unassigned";
     public const string WorkItemStatusChanged = "work-item.status-changed";
+    public const string WorkItemCommented = "work-item.commented";
     public const string ProjectMemberAdded = "project.member-added";
     public const string ProjectMemberRemoved = "project.member-removed";
     public const string ProjectStatusChanged = "project.status-changed";
@@ -22,7 +23,7 @@ public static class NotificationKinds
 
     public static readonly IReadOnlyList<string> All =
     [
-        WorkItemAssigned, WorkItemUnassigned, WorkItemStatusChanged, ProjectMemberAdded, ProjectMemberRemoved, ProjectStatusChanged,
+        WorkItemAssigned, WorkItemUnassigned, WorkItemStatusChanged, WorkItemCommented, ProjectMemberAdded, ProjectMemberRemoved, ProjectStatusChanged,
         CommentMentioned, ApprovalRequested, ApprovalDecided, ApprovalSuperseded, ApprovalReminded, ApprovalDelegated, GitPrMerged,
     ];
 }

@@ -59,6 +59,19 @@ internal sealed class CreateProjectCommandHandler(
             return ProjectErrors.ManagerRoleMissing;
         }
 
+        // Spec 14 R1: the parent exists, is visible and editable to the caller, and is not archived.
+        if (command.ParentId is { } parentId)
+        {
+            var parent = await ProjectHierarchy.EnsureParentAsync(db, caller.Value, null, parentId, cancellationToken);
+            if (parent.IsFailure)
+            {
+                return parent.Error;
+            }
+        }
+
+        // Spec 14 R4: the project fields, when given, are checked like on their own endpoint.
+        var fields = command.Fields is null ? null : await ProjectFieldChecks.EnsureAsync(db, command.Fields, null, cancellationToken);
+
         var template = await LoadTemplateAsync(command.TemplateId, cancellationToken);
         if (template.IsFailure)
         {
@@ -71,6 +84,12 @@ internal sealed class CreateProjectCommandHandler(
         if (created.IsFailure)
         {
             return created.Error; // R2, R12
+        }
+
+        created.Value.SetParent(command.ParentId);
+        if (fields is not null)
+        {
+            created.Value.SetFields(fields);
         }
 
         var members = new List<(Guid UserId, Guid RoleId)> { (owner.Id, managerRole.Id) };

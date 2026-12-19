@@ -87,4 +87,15 @@ public interface IApplicationDbContext
     DbSet<DepartmentFile> DepartmentFiles { get; }
 
     DbSet<WorkItemAssignment> WorkItemAssignments { get; }
+
+    // Part 14: OpenProject parity (phase 1).
+    DbSet<ProjectVersion> ProjectVersions { get; }
+
+    DbSet<ProjectField> ProjectFields { get; }
+
+    DbSet<ProjectFieldSection> ProjectFieldSections { get; }
+
+    DbSet<WorkItemAttachment> WorkItemAttachments { get; }
+
+    DbSet<WorkItemWatcher> WorkItemWatchers { get; }
 }

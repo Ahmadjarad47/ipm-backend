@@ -10,7 +10,7 @@ internal sealed class CreateProjectEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost("projects", async (CreateProjectRequest r, ISender sender, HttpResponse response, CancellationToken ct) =>
                 (await sender.Send(
-                    new CreateProjectCommand(r.Code, r.Name, r.Description ?? string.Empty, r.OwnerId, r.StartDate, r.EndDate, r.TemplateId), ct))
+                    new CreateProjectCommand(r.Code, r.Name, r.Description ?? string.Empty, r.OwnerId, r.StartDate, r.EndDate, r.TemplateId, r.ParentId, r.Fields), ct))
                     .ToCreatedETagResult(response, p => p.Version, p => $"/api/v1/projects/{p.Id}"))
             .RequireAuthorization(Permissions.ProjectsCreate)
             .WithTags(ProjectsTags.Projects)

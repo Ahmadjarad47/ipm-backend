@@ -29,6 +29,9 @@ public sealed class SystemSettings : AuditableEntity
 
     public List<Guid> ProgressIncludedTypeIds { get; private set; } = [];
 
+    /// <summary>Spec 14 R14.</summary>
+    public ProgressMode ProgressMode { get; private set; }
+
     public static SystemSettings CreateDefault()
     {
         var settings = new SystemSettings();
@@ -38,7 +41,7 @@ public sealed class SystemSettings : AuditableEntity
 
     public SettingsValues Values() => new(
         SessionHours, CommentEditHours, AttachmentMaxMb, [.. AttachmentExtensions], AllowCrossProjectRelations, AllowSelfApproval, TimeZone,
-        AuditRetentionDays, ProjectsPrivateByDefault, [.. ProgressIncludedTypeIds]);
+        AuditRetentionDays, ProjectsPrivateByDefault, [.. ProgressIncludedTypeIds], ProgressMode);
 
     /// <summary>The values were checked by the handler (R3).</summary>
     public void Apply(SettingsValues values)
@@ -53,5 +56,6 @@ public sealed class SystemSettings : AuditableEntity
         AuditRetentionDays = values.AuditRetentionDays;
         ProjectsPrivateByDefault = values.ProjectsPrivateByDefault;
         ProgressIncludedTypeIds = [.. values.ProgressIncludedTypeIds];
+        ProgressMode = values.ProgressMode;
     }
 }

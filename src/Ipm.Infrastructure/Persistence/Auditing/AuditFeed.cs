@@ -14,6 +14,7 @@ internal sealed class AuditFeed(ApplicationDbContext db, TimeProvider time, Micr
 
     /// <summary>The pseudo table of the download events of spec 05d R10 (no such table exists; the event is only a row of the log).</summary>
     internal const string CommentAttachmentDownloads = "work.comment_attachment_downloads";
+    internal const string WorkItemAttachmentDownloads = "work.work_item_attachment_downloads";
 
     public async Task<PagedList<AuditEventResponse>> SearchAsync(AuditFilter filter, AuditVisibility visibility, PageRequest page, CancellationToken cancellationToken)
     {
@@ -107,6 +108,27 @@ internal sealed class AuditFeed(ApplicationDbContext db, TimeProvider time, Micr
             EntityId = attachmentId,
             Action = AuditAction.Insert,
             After = System.Text.Json.JsonSerializer.Serialize(new { projectId, commentId, attachmentId, fileName }),
+            UserId = userId,
+            At = time.GetUtcNow(),
+            ProjectId = projectId,
+            WorkItemId = workItemId,
+            SubjectLabel = fileName.Length > 200 ? fileName[..200] : fileName,
+            Source = source,
+            CorrelationId = correlation,
+        });
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RecordWorkItemAttachmentDownloadAsync(
+        Guid? userId, Guid projectId, Guid workItemId, Guid attachmentId, string fileName, CancellationToken cancellationToken)
+    {
+        var (source, correlation) = AuditLogInterceptor.OriginOf(http.HttpContext);
+        db.Set<AuditLogEntry>().Add(new AuditLogEntry
+        {
+            Entity = WorkItemAttachmentDownloads,
+            EntityId = attachmentId,
+            Action = AuditAction.Insert,
+            After = System.Text.Json.JsonSerializer.Serialize(new { projectId, workItemId, attachmentId, fileName }),
             UserId = userId,
             At = time.GetUtcNow(),
             ProjectId = projectId,

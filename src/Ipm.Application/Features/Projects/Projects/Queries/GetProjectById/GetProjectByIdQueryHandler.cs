@@ -21,6 +21,7 @@ internal sealed class GetProjectByIdQueryHandler(
 
         var stats = await ProjectWorkStats.LoadAsync(db, [query.Id], RiyadhClock.Today(time), cancellationToken); // R13 of part 05
         var repositories = await ProjectRepositories.LoadAsync(db, guarded.Value.Caller, [query.Id], cancellationToken);
-        return guarded.Value.Project.ToResponse().With(stats).With(repositories);
+        var hierarchy = await ProjectHierarchy.LoadAsync(db, guarded.Value.Caller, [guarded.Value.Project], cancellationToken); // spec 14 R2
+        return guarded.Value.Project.ToResponse().With(stats).With(repositories).With(hierarchy);
     }
 }

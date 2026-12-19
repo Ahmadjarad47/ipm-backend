@@ -112,6 +112,7 @@ internal static class WorkItemTransitions
         }
 
         item.MoveTo(to.Id, to.Category, time.GetUtcNow());
+        await WorkItemProgress.ApplyStatusAsync(db, item, to, cancellationToken); // spec 14 R14
         db.WorkItemStatusChanges.Add(WorkItemStatusChange.Create(item.Id, from.Id, to.Id, caller.UserId, comment, time.GetUtcNow(), overridden));
         return Result.Success();
     }

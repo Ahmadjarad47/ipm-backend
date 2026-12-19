@@ -18,4 +18,5 @@ public sealed record UpdateStatusCommand(
     StatusCategory Category,
     int? Order,
     bool? Active,
-    uint ExpectedVersion) : ICommand<StatusResponse>;
+    uint ExpectedVersion,
+    int? ProgressPercent = null) : ICommand<StatusResponse>;

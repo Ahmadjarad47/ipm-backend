@@ -6,4 +6,6 @@ internal static class WorkTags
     public const string WorkItems = "الأعمال";
     public const string Relations = "الروابط بين الأعمال";
     public const string Comments = "التعليقات";
+    public const string Attachments = "مرفقات الأعمال";
+    public const string Watchers = "المتابعون";
 }

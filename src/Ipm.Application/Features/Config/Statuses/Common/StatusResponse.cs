@@ -13,4 +13,5 @@ public sealed record StatusResponse(
     StatusScope Scope,
     int Order,
     bool Active,
-    uint Version);
+    uint Version,
+    int? ProgressPercent = null);

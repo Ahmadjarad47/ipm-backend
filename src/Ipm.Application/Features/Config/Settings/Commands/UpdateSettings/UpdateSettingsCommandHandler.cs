@@ -22,7 +22,7 @@ internal sealed partial class UpdateSettingsCommandHandler(
     private static readonly string[] Known =
     [
         "sessionHours", "commentEditHours", "attachmentMaxMb", "attachmentExtensions", "allowCrossProjectRelations", "allowSelfApproval",
-        "timeZone", "auditRetentionDays", "projectsPrivateByDefault", "progressIncludedTypeIds",
+        "timeZone", "auditRetentionDays", "projectsPrivateByDefault", "progressIncludedTypeIds", "progressMode",
     ];
 
     public async ValueTask<Result<SettingsResponse>> Handle(UpdateSettingsCommand command, CancellationToken cancellationToken)
@@ -89,6 +89,20 @@ internal sealed partial class UpdateSettingsCommandHandler(
             if (parsed is not null)
             {
                 values = values with { ProgressIncludedTypeIds = parsed };
+            }
+        }
+
+        // Spec 14 R14: how the progress of a work item is set.
+        if (command.Changes.TryGetValue("progressMode", out var mode))
+        {
+            var text = mode.ValueKind == JsonValueKind.String ? mode.GetString() : null;
+            if (text is "manual" or "status")
+            {
+                values = values with { ProgressMode = text == "status" ? ProgressMode.Status : ProgressMode.Manual };
+            }
+            else
+            {
+                errors["progressMode"] = ["القيمة manual أو status."];
             }
         }
 

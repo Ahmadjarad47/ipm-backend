@@ -19,6 +19,7 @@ internal sealed class StatusConfiguration : IEntityTypeConfiguration<Status>
             t.HasCheckConstraint("ck_statuses_category", $"category IN ({categories})");
             t.HasCheckConstraint("ck_statuses_scope", $"scope IN ({scopes})");
             t.HasCheckConstraint("ck_statuses_sort_order", "sort_order >= 0");
+            t.HasCheckConstraint("ck_statuses_progress", "progress_percent IS NULL OR progress_percent BETWEEN 0 AND 100");
         });
 
         builder.HasKey(s => s.Id);
@@ -32,5 +33,6 @@ internal sealed class StatusConfiguration : IEntityTypeConfiguration<Status>
         // R1: keys are stored in lower case, so a plain unique index is case-insensitive. Unique per scope.
         builder.HasIndex(s => new { s.Scope, s.Key }).IsUnique();
         builder.HasIndex(s => new { s.Scope, s.SortOrder });
+        builder.Property(s => s.ProgressPercent).HasColumnType("smallint");
     }
 }

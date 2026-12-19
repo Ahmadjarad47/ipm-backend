@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Ipm.Domain.Common;
 
@@ -45,6 +46,23 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
     public Guid DefaultTypeId { get; private set; }
 
     public List<WorkflowOverride> WorkflowOverrides { get; private set; } = [];
+
+    /// <summary>Spec 14 R1: the parent project, or null for a top level one.</summary>
+    public Guid? ParentId { get; private set; }
+
+    /// <summary>Spec 14 R4: the values of the project fields (<c>{ key: value }</c>; a multiple field holds an array).</summary>
+    public Dictionary<string, JsonElement> Fields { get; private set; } = [];
+
+    /// <summary>Spec 14 R6: how the project is going, or null when nobody said yet.</summary>
+    public ProjectHealth? Health { get; private set; }
+
+    public string HealthNote { get; private set; } = string.Empty;
+
+    public DateTimeOffset? HealthUpdatedAt { get; private set; }
+
+    public Guid? HealthUpdatedBy { get; private set; }
+
+    public const int HealthNoteMaxLength = 4000;
 
     /// <summary>Counts member changes, so the project version (ETag) moves even though the members live in their own table.</summary>
     public int MembersRevision { get; private set; }
@@ -225,6 +243,43 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
     /// <summary>The workflow work items of this type follow in this project: the override if there is one, else the type own.</summary>
     public Guid EffectiveWorkflowId(Guid typeId, Guid typeWorkflowId) =>
         WorkflowOverrides.Find(o => o.TypeId == typeId)?.WorkflowId ?? typeWorkflowId;
+
+    /// <summary>Spec 14 R1: the checks that need other projects (existence, cycle through descendants, archive) are made by the handler.</summary>
+    public Result SetParent(Guid? parentId)
+    {
+        if (parentId == Id)
+        {
+            return ProjectErrors.ParentCycle;
+        }
+
+        ParentId = parentId;
+        return Result.Success();
+    }
+
+    /// <summary>Spec 14 R4: the values were checked against the field definitions by the handler.</summary>
+    public void SetFields(IReadOnlyDictionary<string, JsonElement> fields) =>
+        Fields = new Dictionary<string, JsonElement>(fields.Select(f => KeyValuePair.Create(f.Key, f.Value.Clone())), StringComparer.Ordinal);
+
+    /// <summary>Spec 14 R6.</summary>
+    public Result SetHealth(ProjectHealth? health, string? note, DateTimeOffset at, Guid? by)
+    {
+        if (health is { } value && !Enum.IsDefined(value))
+        {
+            return ProjectErrors.HealthInvalid;
+        }
+
+        var trimmed = (note ?? string.Empty).Trim();
+        if (trimmed.Length > HealthNoteMaxLength)
+        {
+            return ProjectErrors.HealthInvalid;
+        }
+
+        Health = health;
+        HealthNote = trimmed;
+        HealthUpdatedAt = at;
+        HealthUpdatedBy = by;
+        return Result.Success();
+    }
 
     [GeneratedRegex("^[A-Z][A-Z0-9]{1,9}$")]
     private static partial Regex CodePattern();

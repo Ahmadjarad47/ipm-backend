@@ -20,4 +20,6 @@ public sealed record GetProjectsQuery(
     DateOnly? EndTo,
     string? Sort,
     bool Descending,
-    PageRequest Page) : IQuery<PagedList<ProjectResponse>>;
+    PageRequest Page,
+    Guid? ParentId = null,
+    bool? TopLevel = null) : IQuery<PagedList<ProjectResponse>>;

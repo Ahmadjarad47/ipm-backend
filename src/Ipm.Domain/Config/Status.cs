@@ -35,6 +35,21 @@ public sealed partial class Status : AuditableEntity
 
     public bool IsActive { get; private set; } = true;
 
+    /// <summary>Spec 14 R14: the progress a work item in this status has when progress follows the status. Null means 0.</summary>
+    public int? ProgressPercent { get; private set; }
+
+    /// <summary>Spec 14 R14: 0 to 100, and only for work item statuses.</summary>
+    public Result SetProgressPercent(int? percent)
+    {
+        if (percent is { } value && (value is < 0 or > 100 || Scope != StatusScope.WorkItem))
+        {
+            return StatusErrors.ProgressInvalid;
+        }
+
+        ProgressPercent = percent;
+        return Result.Success();
+    }
+
     /// <summary>Keys are compared and stored in lower case, so <c>Done</c> and <c>done</c> are the same key.</summary>
     public static string NormalizeKey(string key) => key.Trim().ToLowerInvariant();
 

@@ -11,5 +11,6 @@ internal sealed class SystemSettingsConfiguration : IEntityTypeConfiguration<Sys
         builder.ToTable("system_settings", Schemas.Config);
         builder.HasKey(s => s.Id);
         builder.Property(s => s.TimeZone).HasMaxLength(64);
+        builder.Property(s => s.ProgressMode).HasConversion<Converters.KebabCaseEnumConverter<ProgressMode>>().HasMaxLength(16);
     }
 }

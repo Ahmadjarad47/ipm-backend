@@ -7,8 +7,8 @@ public sealed class RoleTests
     [Fact]
     public void Catalog_has_48_unique_known_keys_in_twelve_groups()
     {
-        Assert.Equal(48, Permissions.All.Count);
-        Assert.Equal(48, Permissions.All.Distinct().Count());
+        Assert.Equal(49, Permissions.All.Count);
+        Assert.Equal(49, Permissions.All.Distinct().Count());
         Assert.Equal(12, Permissions.Groups.Count);
         Assert.All(Permissions.All, key => Assert.True(Permissions.IsKnown(key)));
         Assert.False(Permissions.IsKnown("nope.view"));
@@ -69,7 +69,7 @@ public sealed class RoleTests
 
         role.GrantMissing();
 
-        Assert.Equal(47, role.Granted.Count);
+        Assert.Equal(48, role.Granted.Count);
         Assert.DoesNotContain(Permissions.AuditExport, role.Granted);
     }
 }

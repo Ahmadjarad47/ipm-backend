@@ -64,7 +64,7 @@ public static class IdentitySeeder
     {
         string[] projectManager =
         [
-            Permissions.ProjectsView, Permissions.ProjectsEdit, Permissions.ProjectsArchive, Permissions.ProjectsMembersManage,
+            Permissions.ProjectsView, Permissions.ProjectsEdit, Permissions.ProjectsArchive, Permissions.ProjectsMembersManage, Permissions.VersionsManage,
             Permissions.TasksView, Permissions.TasksCreate, Permissions.TasksEdit, Permissions.TasksAssign, Permissions.TasksDelete,
             Permissions.WorkflowTransition, Permissions.ApprovalsRequest, Permissions.ApprovalsView, Permissions.ApprovalsDecide,
             Permissions.CommentsCreate, Permissions.CommentsEditOwn, Permissions.FilesUpload, Permissions.FilesDownload, Permissions.FilesDelete,

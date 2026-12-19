@@ -15,4 +15,9 @@ public sealed record CreateWorkItemRequest(
     IReadOnlyList<Guid>? AssigneeIds,
     Guid? ParentId,
     Dictionary<string, JsonElement>? Fields,
-    IReadOnlyList<AssigneeDepartment>? AssigneeDepartments = null);
+    IReadOnlyList<AssigneeDepartment>? AssigneeDepartments = null,
+    Guid? AccountableId = null,
+    Guid? VersionId = null,
+    decimal? EstimateHours = null,
+    decimal? RemainingHours = null,
+    int? ProgressPercent = null);

@@ -1,7 +1,7 @@
 namespace Ipm.Domain.Identity;
 
 /// <summary>
-/// The 48 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
+/// The 49 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
 /// They are code, not data: every endpoint names the one it needs; who holds them is configured through roles.
 /// Adding a key here gives it to the built-in <c>system_admin</c> role at the next start (the seeder syncs it).
 /// </summary>
@@ -67,6 +67,9 @@ public static class Permissions
     public const string StructureManage = "structure.manage";
     public const string StructureUpload = "structure.upload";
 
+    /// <summary>Spec 14.8: create, change and delete the versions of a project.</summary>
+    public const string VersionsManage = "versions.manage";
+
     public static readonly IReadOnlyList<PermissionGroup> Groups =
     [
         Group("projects", "المشاريع",
@@ -74,7 +77,8 @@ public static class Permissions
             (ProjectsCreate, "إنشاء مشاريع جديدة"),
             (ProjectsEdit, "تعديل بيانات المشروع وإعداداته"),
             (ProjectsArchive, "أرشفة المشروع واستعادته"),
-            (ProjectsMembersManage, "إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم")),
+            (ProjectsMembersManage, "إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم"),
+            (VersionsManage, "إدارة إصدارات المشروع: إنشاؤها وتعديلها وحذفها")),
         Group("tasks", "المهام",
             (TasksView, "عرض الأعمال"),
             (TasksCreate, "إنشاء أعمال جديدة"),

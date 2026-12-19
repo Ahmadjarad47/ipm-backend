@@ -52,6 +52,9 @@ public sealed class Comment : AuditableEntity, IAuditSubject
             comment.RaiseDomainEvent(new Ipm.Domain.Activity.Events.CommentMentioned(comment.Id, subjectType, subjectId, comment.MentionedUserIds, Preview(text)));
         }
 
+        // Spec 14 R12: the watchers of a work item hear about every new comment.
+        comment.RaiseDomainEvent(new Ipm.Domain.Activity.Events.CommentAdded(comment.Id, subjectType, subjectId, authorId, comment.MentionedUserIds, Preview(text)));
+
         return comment;
     }
 

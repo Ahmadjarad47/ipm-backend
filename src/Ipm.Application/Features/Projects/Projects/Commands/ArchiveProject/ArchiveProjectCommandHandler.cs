@@ -4,6 +4,8 @@ using Ipm.Application.Abstractions.Messaging;
 using Ipm.Application.Features.Projects.Projects.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Identity;
+using Ipm.Domain.Projects;
+using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Projects.Projects.Commands.ArchiveProject;
 
@@ -23,6 +25,17 @@ internal sealed class ArchiveProjectCommandHandler(
         if (!project.HasVersion(command.ExpectedVersion))
         {
             return Error.StaleVersion;
+        }
+
+        // Spec 14 R3: nothing is archived silently; the sub-projects go first.
+        var activeChildren = await db.Projects.AsNoTracking()
+            .Where(p => p.ParentId == project.Id && !p.IsArchived)
+            .OrderBy(p => p.Code)
+            .Select(p => p.Code)
+            .ToListAsync(cancellationToken);
+        if (activeChildren.Count > 0)
+        {
+            return ProjectErrors.HasActiveChildren(activeChildren);
         }
 
         project.Archive();

@@ -45,7 +45,8 @@ internal sealed class GetProjectsQueryHandler(IApplicationDbContext db, IUserCon
 
         var stats = await ProjectWorkStats.LoadAsync(db, [.. rows.Select(p => p.Id)], RiyadhClock.Today(time), cancellationToken);
         var repositories = await ProjectRepositories.LoadAsync(db, caller.Value, [.. rows.Select(p => p.Id)], cancellationToken);
-        return new PagedList<ProjectResponse>([.. rows.Select(p => p.ToResponse().With(stats).With(repositories))], Math.Max(query.Page.Page, 1), query.Page.Take, total);
+        var hierarchy = await ProjectHierarchy.LoadAsync(db, caller.Value, rows, cancellationToken);
+        return new PagedList<ProjectResponse>([.. rows.Select(p => p.ToResponse().With(stats).With(repositories).With(hierarchy))], Math.Max(query.Page.Page, 1), query.Page.Take, total);
     }
 
     private static IQueryable<Project> Filter(IQueryable<Project> projects, GetProjectsQuery query)
@@ -71,6 +72,17 @@ internal sealed class GetProjectsQueryHandler(IApplicationDbContext db, IUserCon
         if (query.MemberId is { } memberId)
         {
             projects = projects.Where(p => p.Members.Any(m => m.UserId == memberId));
+        }
+
+        // Spec 14: the sub-projects of one project, or only the top level ones.
+        if (query.ParentId is { } parentId)
+        {
+            projects = projects.Where(p => p.ParentId == parentId);
+        }
+
+        if (query.TopLevel == true)
+        {
+            projects = projects.Where(p => p.ParentId == null);
         }
 
         if (query.Archived is { } archived)

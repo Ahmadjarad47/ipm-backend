@@ -11,7 +11,8 @@ public sealed record SettingsValues(
     string TimeZone,
     int AuditRetentionDays,
     bool ProjectsPrivateByDefault,
-    IReadOnlyList<Guid> ProgressIncludedTypeIds)
+    IReadOnlyList<Guid> ProgressIncludedTypeIds,
+    ProgressMode ProgressMode = ProgressMode.Manual)
 {
     /// <summary>Executable and script types are never allowed, whatever the settings say.</summary>
     public static readonly IReadOnlyList<string> BlockedExtensions = ["exe", "bat", "cmd", "sh", "ps1", "msi", "js", "vbs", "jar", "scr", "dll", "com"];
