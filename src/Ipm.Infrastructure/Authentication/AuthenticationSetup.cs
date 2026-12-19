@@ -3,7 +3,9 @@ using Ipm.Domain.Identity;
 using Ipm.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -33,6 +35,9 @@ internal static class AuthenticationSetup
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddEntityFrameworkStores<ApplicationDbContext>();
+
+        // Spec 14: accounts imported from OpenProject keep their bcrypt password until their first sign-in upgrades it.
+        services.Replace(ServiceDescriptor.Scoped<IPasswordHasher<User>, LegacyAwarePasswordHasher>());
 
         services.AddScoped<ITokenService, TokenService>();
         services.AddSingleton<ISecurityEventLog, SecurityEventLog>();

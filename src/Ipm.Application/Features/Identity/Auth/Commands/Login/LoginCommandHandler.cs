@@ -15,7 +15,8 @@ internal sealed class LoginCommandHandler(
 {
     public async ValueTask<Result<SessionResult>> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var username = command.Username.Trim().ToLowerInvariant();
+        // Spec 14: names imported from OpenProject had spaces ("Abo Usama"); here they are "abo.usama", and typing the old name still works.
+        var username = string.Join('.', command.Username.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
         // R2: a global cap on failures stops guessing spread over many accounts and clients.
         if (securityLog.IsLoginBlockedGlobally)
