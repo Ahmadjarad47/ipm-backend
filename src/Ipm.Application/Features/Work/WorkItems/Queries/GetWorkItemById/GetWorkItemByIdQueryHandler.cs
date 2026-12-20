@@ -20,6 +20,7 @@ internal sealed class GetWorkItemByIdQueryHandler(IApplicationDbContext db, IUse
 
         var (item, caller) = (guarded.Value.Item, guarded.Value.Caller);
         var response = await item.ToResponse().WithDetailsAsync(db, caller.UserId, cancellationToken); // spec 14
+        response = response with { AllowedToStatusIds = await TransitionRules.AllowedTargetsAsync(db, item, guarded.Value.Project, caller, cancellationToken) }; // spec 15 R13
 
         // Part 07 R13: the development indicator is for those who may see Git in the project.
         if (!caller.Can(Permissions.GitView, item.ProjectId))

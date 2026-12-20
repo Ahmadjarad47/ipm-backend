@@ -14,4 +14,5 @@ public sealed record CommentResponse(
     IReadOnlyList<Guid> MentionedUserIds,
     DateTimeOffset CreatedAt,
     IReadOnlyList<CommentAttachmentResponse> Attachments,
-    uint Version);
+    uint Version,
+    IReadOnlyList<ReactionSummary>? Reactions = null);

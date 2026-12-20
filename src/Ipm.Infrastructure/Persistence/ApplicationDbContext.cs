@@ -91,6 +91,18 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 
     public DbSet<WorkItemWatcher> WorkItemWatchers => Set<WorkItemWatcher>();
 
+    public DbSet<TimeActivity> TimeActivities => Set<TimeActivity>();
+
+    public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
+
+    public DbSet<CommentReaction> CommentReactions => Set<CommentReaction>();
+
+    public DbSet<WorkItemHistoryEntry> WorkItemHistory => Set<WorkItemHistoryEntry>();
+
+    public DbSet<ProjectHistoryEntry> ProjectHistory => Set<ProjectHistoryEntry>();
+
+    public DbSet<ProjectDepartment> ProjectDepartments => Set<ProjectDepartment>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();

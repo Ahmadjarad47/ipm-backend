@@ -39,6 +39,11 @@ internal static class WorkItemProgress
             .Select(i => new Row(i.Id, i.ParentId, i.EstimateHours, i.RemainingHours, i.ProgressPercent))
             .ToListAsync(cancellationToken);
         var children = rows.Where(r => r.ParentId is not null).ToLookup(r => r.ParentId!.Value);
+        var spent = await db.TimeEntries.AsNoTracking()
+            .Where(e => e.ProjectId == projectId)
+            .GroupBy(e => e.WorkItemId)
+            .Select(g => new { g.Key, Hours = g.Sum(e => e.Hours) })
+            .ToDictionaryAsync(g => g.Key, g => g.Hours, cancellationToken);
         foreach (var parentId in parentIds.Where(children.Contains))
         {
             var descendants = Descendants(parentId, children);
@@ -49,7 +54,8 @@ internal static class WorkItemProgress
 
             var estimate = Sum(descendants.Select(d => d.Estimate));
             var remaining = Sum(descendants.Select(d => d.Remaining));
-            result[parentId] = new WorkItemTotals(estimate, remaining, Weighted(descendants));
+            var spentTotal = descendants.Sum(d => spent.GetValueOrDefault(d.Id));
+            result[parentId] = new WorkItemTotals(estimate, remaining, Weighted(descendants), spentTotal == 0 ? null : spentTotal); // spec 15 R4
         }
 
         return result;

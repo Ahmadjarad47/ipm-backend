@@ -61,6 +61,12 @@ internal static class WorkItemTransitions
             return WorkItemErrors.TargetStatusInactive; // R7
         }
 
+        // Spec 15 R12: the roles (and author/assignee conditions) the transition is limited to.
+        if (!TransitionRules.Allows(transition, caller, project.Id, item))
+        {
+            return WorkItemErrors.TransitionNotAllowed(from.Name, to.Name);
+        }
+
         if (transition.Permission is { } permission && !caller.Can(permission, project.Id))
         {
             await securityLog.LogAsync(SecurityEventType.PermissionDenied, caller.UserId, null, permission: permission, cancellationToken: cancellationToken);

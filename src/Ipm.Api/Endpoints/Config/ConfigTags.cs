@@ -9,4 +9,5 @@ internal static class ConfigTags
     public const string Workflows = "سير العمل";
     public const string Settings = "الإعدادات العامة";
     public const string ProjectFields = "حقول المشاريع";
+    public const string TimeActivities = "أنواع النشاط";
 }

@@ -948,6 +948,76 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                     b.ToTable("system_settings", "config");
                 });
 
+            modelBuilder.Entity("Ipm.Domain.Config.TimeActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_time_activities");
+
+                    b.HasIndex("IsDefault")
+                        .IsUnique()
+                        .HasDatabaseName("ix_time_activities_is_default")
+                        .HasFilter("is_default");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_time_activities_normalized_name");
+
+                    b.ToTable("time_activities", "config", t =>
+                        {
+                            t.HasCheckConstraint("ck_time_activities_sort_order", "sort_order >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Ipm.Domain.Config.WorkItemType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1515,7 +1585,7 @@ namespace Ipm.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_roles_no_conflict", "NOT (permissions && denied)");
 
-                            t.HasCheckConstraint("ck_roles_permissions_known", "permissions <@ ARRAY['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage', 'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete', 'statuses.manage', 'workflows.manage', 'workflow.transition', 'approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'comments.create', 'comments.edit_own', 'files.upload', 'files.download', 'files.delete', 'git.view', 'git.manage', 'git.sync', 'roles.manage', 'permissions.assign', 'audit.view', 'audit.export', 'audit.override', 'settings.manage', 'dashboard.view', 'reports.view', 'reports.export', 'workitem.types.view', 'workitem.types.manage', 'workitem.fields.manage', 'project.workitemtypes.configure', 'workitem.relations.view', 'workitem.relations.create', 'workitem.relations.delete', 'workitem.relationtypes.manage', 'departments.view', 'departments.view_all', 'departments.manage', 'departments.tasks.view', 'structure.manage', 'structure.upload']::text[] AND denied <@ ARRAY['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage', 'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete', 'statuses.manage', 'workflows.manage', 'workflow.transition', 'approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'comments.create', 'comments.edit_own', 'files.upload', 'files.download', 'files.delete', 'git.view', 'git.manage', 'git.sync', 'roles.manage', 'permissions.assign', 'audit.view', 'audit.export', 'audit.override', 'settings.manage', 'dashboard.view', 'reports.view', 'reports.export', 'workitem.types.view', 'workitem.types.manage', 'workitem.fields.manage', 'project.workitemtypes.configure', 'workitem.relations.view', 'workitem.relations.create', 'workitem.relations.delete', 'workitem.relationtypes.manage', 'departments.view', 'departments.view_all', 'departments.manage', 'departments.tasks.view', 'structure.manage', 'structure.upload']::text[]");
+                            t.HasCheckConstraint("ck_roles_permissions_known", "permissions <@ ARRAY['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage', 'time.log', 'time.view', 'time.manage', 'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete', 'statuses.manage', 'workflows.manage', 'workflow.transition', 'approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'comments.create', 'comments.edit_own', 'files.upload', 'files.download', 'files.delete', 'git.view', 'git.manage', 'git.sync', 'roles.manage', 'permissions.assign', 'audit.view', 'audit.export', 'audit.override', 'settings.manage', 'dashboard.view', 'reports.view', 'reports.export', 'workitem.types.view', 'workitem.types.manage', 'workitem.fields.manage', 'project.workitemtypes.configure', 'workitem.relations.view', 'workitem.relations.create', 'workitem.relations.delete', 'workitem.relationtypes.manage', 'departments.view', 'departments.view_all', 'departments.manage', 'departments.tasks.view', 'structure.manage', 'structure.upload']::text[] AND denied <@ ARRAY['projects.view', 'projects.create', 'projects.edit', 'projects.archive', 'projects.members.manage', 'versions.manage', 'time.log', 'time.view', 'time.manage', 'tasks.view', 'tasks.create', 'tasks.edit', 'tasks.assign', 'tasks.delete', 'statuses.manage', 'workflows.manage', 'workflow.transition', 'approvals.request', 'approvals.view', 'approvals.decide', 'approvals.configure', 'comments.create', 'comments.edit_own', 'files.upload', 'files.download', 'files.delete', 'git.view', 'git.manage', 'git.sync', 'roles.manage', 'permissions.assign', 'audit.view', 'audit.export', 'audit.override', 'settings.manage', 'dashboard.view', 'reports.view', 'reports.export', 'workitem.types.view', 'workitem.types.manage', 'workitem.fields.manage', 'project.workitemtypes.configure', 'workitem.relations.view', 'workitem.relations.create', 'workitem.relations.delete', 'workitem.relationtypes.manage', 'departments.view', 'departments.view_all', 'departments.manage', 'departments.tasks.view', 'structure.manage', 'structure.upload']::text[]");
 
                             t.HasCheckConstraint("ck_roles_scope", "scope IN ('system', 'project')");
                         });
@@ -2151,6 +2221,113 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ipm.Domain.Projects.ProjectDepartment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_departments");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_project_departments_department_id");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("ix_project_departments_role_id");
+
+                    b.HasIndex("ProjectId", "DepartmentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_project_departments_project_id_department_id");
+
+                    b.ToTable("project_departments", "projects");
+                });
+
+            modelBuilder.Entity("Ipm.Domain.Projects.ProjectHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("changes");
+
+                    b.Property<int>("JournalVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("journal_version");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_project_history");
+
+                    b.HasIndex("ActorId")
+                        .HasDatabaseName("ix_project_history_actor_id");
+
+                    b.HasIndex("ProjectId", "At")
+                        .HasDatabaseName("ix_project_history_project_id_at");
+
+                    b.ToTable("project_history", "projects");
+                });
+
             modelBuilder.Entity("Ipm.Domain.Projects.ProjectMember", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2164,6 +2341,13 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
+
+                    b.PrimitiveCollection<List<Guid>>("ExtraRoleIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("extra_role_ids")
+                        .HasDefaultValueSql("'{}'::uuid[]");
 
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid")
@@ -2191,6 +2375,10 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<Guid?>("ViaDepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("via_department_id");
+
                     b.HasKey("Id")
                         .HasName("pk_project_members");
 
@@ -2199,6 +2387,9 @@ namespace Ipm.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_project_members_user_id");
+
+                    b.HasIndex("ViaDepartmentId")
+                        .HasDatabaseName("ix_project_members_via_department_id");
 
                     b.HasIndex("ProjectId", "UserId")
                         .IsUnique()
@@ -2613,6 +2804,52 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ipm.Domain.Work.CommentReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("comment_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Emoji")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("emoji");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comment_reactions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_comment_reactions_user_id");
+
+                    b.HasIndex("CommentId", "UserId", "Emoji")
+                        .IsUnique()
+                        .HasDatabaseName("ix_comment_reactions_comment_id_user_id_emoji");
+
+                    b.ToTable("comment_reactions", "work", t =>
+                        {
+                            t.HasCheckConstraint("ck_comment_reactions_emoji", "emoji IN ('thumbs_up', 'thumbs_down', 'heart', 'laugh', 'hooray', 'confused', 'rocket', 'eyes')");
+                        });
+                });
+
             modelBuilder.Entity("Ipm.Domain.Work.ProjectCounter", b =>
                 {
                     b.Property<Guid>("ProjectId")
@@ -2627,6 +2864,90 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .HasName("pk_project_counters");
 
                     b.ToTable("project_counters", "work");
+                });
+
+            modelBuilder.Entity("Ipm.Domain.Work.TimeEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("activity_id");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("comment");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("Hours")
+                        .HasPrecision(6, 2)
+                        .HasColumnType("numeric(6,2)")
+                        .HasColumnName("hours");
+
+                    b.Property<Guid>("LoggedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("logged_by");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<DateOnly>("SpentOn")
+                        .HasColumnType("date")
+                        .HasColumnName("spent_on");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("WorkItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_item_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_time_entries");
+
+                    b.HasIndex("ActivityId")
+                        .HasDatabaseName("ix_time_entries_activity_id");
+
+                    b.HasIndex("WorkItemId")
+                        .HasDatabaseName("ix_time_entries_work_item_id");
+
+                    b.HasIndex("ProjectId", "SpentOn")
+                        .HasDatabaseName("ix_time_entries_project_id_spent_on");
+
+                    b.HasIndex("UserId", "SpentOn")
+                        .HasDatabaseName("ix_time_entries_user_id_spent_on");
+
+                    b.ToTable("time_entries", "work", t =>
+                        {
+                            t.HasCheckConstraint("ck_time_entries_hours", "hours > 0 AND hours <= 999");
+                        });
                 });
 
             modelBuilder.Entity("Ipm.Domain.Work.WorkItem", b =>
@@ -2994,6 +3315,57 @@ namespace Ipm.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_work_item_attachments_size", "size_bytes > 0");
                         });
+                });
+
+            modelBuilder.Entity("Ipm.Domain.Work.WorkItemHistoryEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Changes")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("changes");
+
+                    b.Property<int>("JournalVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("journal_version");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("source");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("WorkItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_item_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_work_item_history");
+
+                    b.HasIndex("ActorId")
+                        .HasDatabaseName("ix_work_item_history_actor_id");
+
+                    b.HasIndex("WorkItemId", "At")
+                        .HasDatabaseName("ix_work_item_history_work_item_id_at");
+
+                    b.ToTable("work_item_history", "work");
                 });
 
             modelBuilder.Entity("Ipm.Domain.Work.WorkItemRelation", b =>
@@ -3605,6 +3977,47 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_projects_statuses_status_id");
                 });
 
+            modelBuilder.Entity("Ipm.Domain.Projects.ProjectDepartment", b =>
+                {
+                    b.HasOne("Ipm.Domain.Organization.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_departments_departments_department_id");
+
+                    b.HasOne("Ipm.Domain.Projects.Project", null)
+                        .WithMany("Departments")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_departments_projects_project_id");
+
+                    b.HasOne("Ipm.Domain.Identity.Role", null)
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_departments_roles_role_id");
+                });
+
+            modelBuilder.Entity("Ipm.Domain.Projects.ProjectHistoryEntry", b =>
+                {
+                    b.HasOne("Ipm.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_history_users_actor_id");
+
+                    b.HasOne("Ipm.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_project_history_projects_project_id");
+                });
+
             modelBuilder.Entity("Ipm.Domain.Projects.ProjectMember", b =>
                 {
                     b.HasOne("Ipm.Domain.Projects.Project", null)
@@ -3627,6 +4040,12 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_project_members_users_user_id");
+
+                    b.HasOne("Ipm.Domain.Organization.Department", null)
+                        .WithMany()
+                        .HasForeignKey("ViaDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_project_members_departments_via_department_id");
                 });
 
             modelBuilder.Entity("Ipm.Domain.Projects.ProjectStatusChange", b =>
@@ -3721,6 +4140,23 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_comment_attachments_users_uploaded_by");
                 });
 
+            modelBuilder.Entity("Ipm.Domain.Work.CommentReaction", b =>
+                {
+                    b.HasOne("Ipm.Domain.Work.Comment", null)
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_reactions_comments_comment_id");
+
+                    b.HasOne("Ipm.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_comment_reactions_users_user_id");
+                });
+
             modelBuilder.Entity("Ipm.Domain.Work.ProjectCounter", b =>
                 {
                     b.HasOne("Ipm.Domain.Projects.Project", null)
@@ -3729,6 +4165,36 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_project_counters_projects_project_id");
+                });
+
+            modelBuilder.Entity("Ipm.Domain.Work.TimeEntry", b =>
+                {
+                    b.HasOne("Ipm.Domain.Config.TimeActivity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_time_entries_time_activities_activity_id");
+
+                    b.HasOne("Ipm.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_projects_project_id");
+
+                    b.HasOne("Ipm.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_users_user_id");
+
+                    b.HasOne("Ipm.Domain.Work.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_time_entries_work_items_work_item_id");
                 });
 
             modelBuilder.Entity("Ipm.Domain.Work.WorkItem", b =>
@@ -3819,6 +4285,23 @@ namespace Ipm.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_work_item_attachments_work_items_work_item_id");
+                });
+
+            modelBuilder.Entity("Ipm.Domain.Work.WorkItemHistoryEntry", b =>
+                {
+                    b.HasOne("Ipm.Domain.Identity.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_item_history_users_actor_id");
+
+                    b.HasOne("Ipm.Domain.Work.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("WorkItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_work_item_history_work_items_work_item_id");
                 });
 
             modelBuilder.Entity("Ipm.Domain.Work.WorkItemRelation", b =>
@@ -3935,6 +4418,8 @@ namespace Ipm.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ipm.Domain.Projects.Project", b =>
                 {
+                    b.Navigation("Departments");
+
                     b.Navigation("Members");
                 });
 #pragma warning restore 612, 618

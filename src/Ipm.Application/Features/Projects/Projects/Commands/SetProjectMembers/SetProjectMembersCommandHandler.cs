@@ -36,23 +36,37 @@ internal sealed class SetProjectMembersCommandHandler(
             return editable.Error;
         }
 
-        var before = project.Members.ToDictionary(m => m.UserId, m => m.RoleId);
-        var wanted = command.Members.Select(m => (m.UserId, m.RoleId)).ToList();
+        var existing = project.Members.ToDictionary(m => m.UserId);
+        var before = existing.ToDictionary(e => e.Key, e => e.Value.RoleId);
+
+        // Spec 15: extra roles not sent stay as they are; the department a membership came from always stays.
+        var specs = command.Members.Select(m =>
+        {
+            existing.TryGetValue(m.UserId, out var current);
+            return new MemberSpec(m.UserId, m.RoleId, m.ExtraRoleIds ?? current?.ExtraRoleIds ?? [], current?.ViaDepartmentId);
+        }).ToList();
+        var wanted = specs.Select(m => (m.UserId, m.RoleId)).ToList();
         var added = wanted.Where(m => !before.ContainsKey(m.UserId)).ToList();
         var changed = wanted.Where(m => before.TryGetValue(m.UserId, out var role) && role != m.RoleId).ToList();
         var removed = before.Where(b => wanted.TrueForAll(w => w.UserId != b.Key)).Select(b => (UserId: b.Key, RoleId: b.Value)).ToList();
 
-        var valid = await EnsureNewMembersValidAsync([.. added, .. changed], cancellationToken);
+        // Spec 15 R11: every extra role that is added is a project role too (checked like a main one).
+        var extraAdded = specs.SelectMany(s => (s.ExtraRoleIds ?? []).Where(r => existing.GetValueOrDefault(s.UserId)?.ExtraRoleIds.Contains(r) != true)
+            .Select(r => (s.UserId, RoleId: r))).ToList();
+        var extraRemoved = existing.Values.SelectMany(m => m.ExtraRoleIds.Where(r => specs.Find(s => s.UserId == m.UserId)?.ExtraRoleIds?.Contains(r) != true)
+            .Select(r => (m.UserId, RoleId: r))).ToList();
+
+        var valid = await EnsureNewMembersValidAsync([.. added, .. changed, .. extraAdded], cancellationToken);
         if (valid.IsFailure)
         {
             return valid.Error; // R7
         }
 
-        // R8: handing out, taking away or lowering a role needs every permission of that role inside this project.
-        var roleIds = added.Concat(changed).Select(m => m.RoleId).Concat(removed.Select(m => m.RoleId)).Concat(changed.Select(m => before[m.UserId])).Distinct().ToList();
-        var roles = await db.Roles.AsNoTracking().Where(r => roleIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, cancellationToken);
-        var touched = added.Select(m => m.RoleId).Concat(changed.Select(m => m.RoleId)).Concat(removed.Select(m => m.RoleId)).Concat(changed.Select(m => before[m.UserId]));
-        foreach (var roleId in touched.Distinct())
+        // R8: handing out, taking away or lowering a role needs every permission of that role inside this project (extra roles too).
+        var touched = added.Select(m => m.RoleId).Concat(changed.Select(m => m.RoleId)).Concat(removed.Select(m => m.RoleId)).Concat(changed.Select(m => before[m.UserId]))
+            .Concat(extraAdded.Select(m => m.RoleId)).Concat(extraRemoved.Select(m => m.RoleId)).Distinct().ToList();
+        var roles = await db.Roles.AsNoTracking().Where(r => touched.Contains(r.Id)).ToDictionaryAsync(r => r.Id, cancellationToken);
+        foreach (var roleId in touched)
         {
             var grantable = ProjectGuard.EnsureGrantableIn(caller, project.Id, roles.TryGetValue(roleId, out var role) ? role.EffectivePermissions : []);
             if (grantable.IsFailure)
@@ -61,20 +75,20 @@ internal sealed class SetProjectMembersCommandHandler(
             }
         }
 
-        var set = project.SetMembers(wanted); // R7: unique users, the owner included
+        var set = project.SetMembers(specs); // R7: unique users, the owner included
         if (set.IsFailure)
         {
             return set.Error;
         }
 
-        if (added.Count + changed.Count + removed.Count > 0)
+        if (added.Count + changed.Count + removed.Count + extraAdded.Count + extraRemoved.Count > 0)
         {
             await ApprovalSupersession.SupersedeAsync(db, ApprovalSubjectType.Project, project.Id, ["members"], cancellationToken); // R11 of part 06
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        foreach (var userId in added.Concat(changed).Concat(removed).Select(m => m.UserId).Distinct())
+        foreach (var userId in added.Concat(changed).Concat(removed).Concat(extraAdded).Concat(extraRemoved).Select(m => m.UserId).Distinct())
         {
             await access.InvalidateAsync(userId, cancellationToken); // their permissions in this project changed
         }

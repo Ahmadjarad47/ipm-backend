@@ -19,9 +19,9 @@ public sealed class RolesTests(ApiFactory factory)
 
         var groups = await ReadAsync(await admin.GetAsync(new Uri("/api/v1/permissions", UriKind.Relative)));
 
-        Assert.Equal(12, groups.GetArrayLength());
+        Assert.Equal(13, groups.GetArrayLength());
         var keys = groups.EnumerateArray().SelectMany(g => g.GetProperty("permissions").EnumerateArray()).ToList();
-        Assert.Equal(49, keys.Count);
+        Assert.Equal(52, keys.Count);
         Assert.All(keys, k => Assert.Contains(k.GetProperty("label").GetString()!, c => c is >= '؀' and <= 'ۿ'));
     }
 

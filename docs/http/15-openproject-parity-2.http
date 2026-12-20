@@ -1,0 +1,174 @@
+### الجزء 15: مطابقة OpenProject — المرحلة 2 (الوقت، التفاعلات، سجل OpenProject، الأقسام كأعضاء، الأدوار الإضافية، قواعد الانتقال)
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. حساب التطوير: admin / Admin12345
+### الكتابة على مورد له ETag بتحتاج If-Match: انسخ ETag من رد القراءة.
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### مراجع
+# @name projects
+GET {{api}}/projects?sort=code&pageSize=1
+Authorization: Bearer {{token}}
+
+###
+@projectId = {{projects.response.body.$.items[0].id}}
+
+###
+# @name items
+GET {{api}}/work-items?projectId={{projectId}}&sort=ref&pageSize=1
+Authorization: Bearer {{token}}
+
+###
+@itemId = {{items.response.body.$.items[0].id}}
+
+### ───── 15.1 أنواع النشاط ─────
+# @name activities
+GET {{api}}/time-activities
+Authorization: Bearer {{token}}
+
+###
+@activityId = {{activities.response.body.$[0].id}}
+
+### إنشاء نوع (settings.manage) — اسم مكرر ← 409
+# @name newActivity
+POST {{api}}/time-activities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Meetings", "sortOrder": 7, "active": true, "isDefault": false }
+
+### تعديل (If-Match) — افتراضي جديد بيلغي القديم
+PUT {{api}}/time-activities/{{newActivity.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{newActivity.response.headers.ETag}}
+
+{ "name": "Meetings", "sortOrder": 7, "active": true, "isDefault": true }
+
+### ───── 15.2 سجلات الوقت ─────
+
+### تسجيل وقت لنفسك (time.log) — 0 أو أكثر من 999 أو تاريخ بالمستقبل ← 400
+# @name logged
+POST {{api}}/work-items/{{itemId}}/time-entries
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "spentOn": "2026-12-20", "hours": 1.5, "activityId": "{{activityId}}", "comment": "مراجعة التصميم" }
+
+### وقت العمل (سجلاتك، وسجلات الكل مع time.view)
+GET {{api}}/work-items/{{itemId}}/time-entries
+Authorization: Bearer {{token}}
+
+### العمل نفسه: spentHours و totals.spentHours و allowedToStatusIds
+GET {{api}}/work-items/{{itemId}}
+Authorization: Bearer {{token}}
+
+### تعديل (If-Match) — userId لعضو ثاني بيحتاج time.manage
+# @name edited
+PUT {{api}}/time-entries/{{logged.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{logged.response.headers.ETag}}
+
+{ "spentOn": "2026-12-19", "hours": 2, "activityId": "{{activityId}}", "comment": "مراجعة التصميم والتعديلات" }
+
+### القائمة مع المجموع (فلاتر: projectId userId workItemId from to)
+GET {{api}}/time-entries?projectId={{projectId}}&from=2026-12-01&to=2026-12-31&page=1&pageSize=50
+Authorization: Bearer {{token}}
+
+### حذف (If-Match)
+DELETE {{api}}/time-entries/{{logged.response.body.id}}
+Authorization: Bearer {{token}}
+If-Match: {{edited.response.headers.ETag}}
+
+### ───── 15.3 سجل OpenProject (للقراءة فقط) ─────
+GET {{api}}/work-items/{{itemId}}/openproject-history
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/projects/{{projectId}}/openproject-history
+Authorization: Bearer {{token}}
+
+### ───── 15.4 التفاعلات على التعليقات ─────
+# @name comment
+POST {{api}}/comments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "subjectType": "work-item", "subjectId": "{{itemId}}", "body": "تعليق للتجربة" }
+
+### إضافة 👍 (مرتين = تفاعل واحد). المسموح: thumbs_up thumbs_down heart laugh hooray confused rocket eyes
+PUT {{api}}/comments/{{comment.response.body.id}}/reactions/thumbs_up
+Authorization: Bearer {{token}}
+
+### التعليقات مع reactions: [{ emoji, count, userIds, mine }]
+GET {{api}}/comments?subjectType=work-item&subjectId={{itemId}}
+Authorization: Bearer {{token}}
+
+### حذف تفاعلك
+DELETE {{api}}/comments/{{comment.response.body.id}}/reactions/thumbs_up
+Authorization: Bearer {{token}}
+
+### ───── 15.5 الأقسام كأعضاء والأدوار الإضافية ─────
+# @name project
+GET {{api}}/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+###
+# @name departments
+GET {{api}}/departments?pageSize=1
+Authorization: Bearer {{token}}
+
+###
+# @name roles
+GET {{api}}/roles?scope=project
+Authorization: Bearer {{token}}
+
+### ربط قسم بدور: موظفيه بيصيروا أعضاء (viaDepartmentId)، والقائمة كاملة كل مرة
+# @name linked
+PUT {{api}}/projects/{{projectId}}/departments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{project.response.headers.ETag}}
+
+{ "departments": [ { "departmentId": "{{departments.response.body.$.items[0].id}}", "roleId": "{{roles.response.body.$.items[1].id}}" } ] }
+
+###
+# @name me
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
+
+### الأعضاء مع extraRoleIds (null = خلّي الإضافية متل ما هي، [] = امسحها). دور نظام كإضافي ← 422
+PUT {{api}}/projects/{{projectId}}/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{linked.response.headers.ETag}}
+
+{ "members": [ { "userId": "{{me.response.body.user.id}}", "roleId": "{{roles.response.body.$.items[1].id}}", "extraRoleIds": [] } ] }
+
+### ───── 15.6 قواعد الانتقال بسير العمل ─────
+# @name workflows
+GET {{api}}/workflows
+Authorization: Bearer {{token}}
+
+### كل انتقال ممكن يحمل rules: [{ roleId, when: always | author | assignee }]. بدون قواعد = مفتوح لكل من يعدّل.
+### المثال: فقط مدير المشروع، أو أي عضو إذا كان هو المكلّف. انسخ الانتقالات كاملة من الرد وعدّل اللي بدك ياه.
+# PUT {{api}}/workflows/{{workflows.response.body.$[0].id}}
+# Authorization: Bearer {{token}}
+# Content-Type: application/json
+# If-Match: <ETag>
+#
+# { ..., "transitions": [ { "fromStatusId": "...", "toStatusId": "...", "rules": [
+#     { "roleId": "<project_manager>", "when": "always" },
+#     { "roleId": "<team_member>", "when": "assignee" } ] } ] }

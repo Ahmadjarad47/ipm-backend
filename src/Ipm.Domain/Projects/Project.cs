@@ -21,6 +21,8 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
 
     private readonly List<ProjectMember> _members = [];
 
+    private readonly List<ProjectDepartment> _departments = [];
+
     private Project() { }
 
     private Project(Guid id) : base(id) { }
@@ -72,13 +74,16 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
 
     public IReadOnlyCollection<ProjectMember> Members => _members;
 
+    /// <summary>Spec 15 R9: departments that are members of the project.</summary>
+    public IReadOnlyCollection<ProjectDepartment> Departments => _departments;
+
     /// <summary>Codes are compared and stored in upper case, so <c>erp</c> and <c>ERP</c> are the same code.</summary>
     public static string NormalizeCode(string code) => code.Trim().ToUpperInvariant();
 
     public static bool IsValidCode(string normalizedCode) => CodePattern().IsMatch(normalizedCode);
 
     /// <summary>
-    /// A project with no members yet; add them with <see cref="SetMembers"/> (R3 needs the owner among them).
+    /// A project with no members yet; add them with <see cref="SetMembers(IReadOnlyCollection{MemberSpec})"/> (R3 needs the owner among them).
     /// <paramref name="id"/> is only given by the seed, to keep it idempotent.
     /// </summary>
     public static Result<Project> Create(
@@ -172,7 +177,16 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
     /// R7: replaces the whole member list: one entry per user, the owner included. Existing members keep their row when only the
     /// role changes; the revision moves when anything changed. The users and roles themselves are checked by the handler.
     /// </summary>
-    public Result SetMembers(IReadOnlyCollection<(Guid UserId, Guid RoleId)> members)
+    public Result SetMembers(IReadOnlyCollection<(Guid UserId, Guid RoleId)> members) =>
+        SetMembers([.. members.Select(m => _members.Find(x => x.UserId == m.UserId) is { } existing
+            ? new MemberSpec(m.UserId, m.RoleId, existing.ExtraRoleIds, existing.ViaDepartmentId)
+            : new MemberSpec(m.UserId, m.RoleId))]);
+
+    /// <summary>
+    /// R7 with spec 15: the whole member list with extra roles and the department each came from. Existing members keep their row; the
+    /// revision moves when anything changed.
+    /// </summary>
+    public Result SetMembers(IReadOnlyCollection<MemberSpec> members)
     {
         if (members.Select(m => m.UserId).Distinct().Count() != members.Count)
         {
@@ -192,17 +206,17 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
             changed = true;
         }
 
-        foreach (var (userId, roleId) in members)
+        foreach (var spec in members)
         {
-            var existing = _members.Find(m => m.UserId == userId);
+            var existing = _members.Find(m => m.UserId == spec.UserId);
             if (existing is null)
             {
-                _members.Add(new ProjectMember(Id, userId, roleId));
+                _members.Add(new ProjectMember(Id, spec));
                 changed = true;
             }
-            else if (existing.RoleId != roleId)
+            else if (!existing.Same(spec))
             {
-                existing.ChangeRole(roleId);
+                existing.Apply(spec);
                 changed = true;
             }
         }
@@ -217,6 +231,47 @@ public sealed partial class Project : AuditableEntity, IAuditSubject
                 RaiseDomainEvent(new Ipm.Domain.Activity.Events.ProjectMembersChanged(Id, Name, added, removed));
             }
 
+        }
+
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Spec 15 R9: replaces the departments linked to the project (one row each). The memberships they bring are worked out by the handler
+    /// (it knows the employees) and set with <see cref="SetMembers(IReadOnlyCollection{MemberSpec})"/>; this moves the revision too.
+    /// </summary>
+    public Result SetDepartments(IReadOnlyCollection<(Guid DepartmentId, Guid RoleId)> departments)
+    {
+        if (departments.Select(d => d.DepartmentId).Distinct().Count() != departments.Count)
+        {
+            return ProjectErrors.DepartmentsInvalid("يوجد قسم مكرر في القائمة.");
+        }
+
+        var changed = false;
+        foreach (var gone in _departments.Where(d => departments.All(w => w.DepartmentId != d.DepartmentId)).ToList())
+        {
+            _departments.Remove(gone);
+            changed = true;
+        }
+
+        foreach (var (departmentId, roleId) in departments)
+        {
+            var existing = _departments.Find(d => d.DepartmentId == departmentId);
+            if (existing is null)
+            {
+                _departments.Add(new ProjectDepartment(Id, departmentId, roleId));
+                changed = true;
+            }
+            else if (existing.RoleId != roleId)
+            {
+                existing.ChangeRole(roleId);
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            MembersRevision++;
         }
 
         return Result.Success();

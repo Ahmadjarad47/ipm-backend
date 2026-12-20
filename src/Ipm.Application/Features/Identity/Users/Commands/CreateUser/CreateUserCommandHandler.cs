@@ -73,6 +73,11 @@ internal sealed class CreateUserCommandHandler(
                 user.PasswordSetByAdministrator(); // R6
                 db.Users.Add(user);
                 await unitOfWork.SaveChangesAsync(token);
+
+                // Spec 15 R10: a new employee of a department linked to projects becomes a member of them.
+                await Ipm.Application.Features.Projects.Projects.Common.DepartmentMembers.SyncUserAsync(db, null, user.DepartmentId, token);
+                await unitOfWork.SaveChangesAsync(token);
+                await access.InvalidateAsync(user.Id, token);
                 return user.ToResponse();
             },
             cancellationToken);

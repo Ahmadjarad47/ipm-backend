@@ -25,6 +25,8 @@ internal sealed class GetCommentsQueryHandler(IApplicationDbContext db, IUserCon
         var total = await comments.CountAsync(cancellationToken);
         var rows = await comments.OrderBy(c => c.CreatedAt).ThenBy(c => c.Id).Skip(query.Page.Skip).Take(query.Page.Take).ToListAsync(cancellationToken);
         var files = await CommentAttachmentMapping.OfCommentsAsync(db, [.. rows.Where(c => !c.IsDeleted).Select(c => c.Id)], cancellationToken);
-        return new PagedList<CommentResponse>([.. rows.Select(c => c.ToResponse(files[c.Id]))], Math.Max(query.Page.Page, 1), query.Page.Take, total);
+        var reactions = await CommentReactions.OfCommentsAsync(db, [.. rows.Where(c => !c.IsDeleted).Select(c => c.Id)], currentUser.UserId, cancellationToken); // spec 15.3
+        return new PagedList<CommentResponse>(
+            [.. rows.Select(c => c.ToResponse(files[c.Id]) with { Reactions = c.IsDeleted ? [] : [.. reactions[c.Id]] })], Math.Max(query.Page.Page, 1), query.Page.Take, total);
     }
 }

@@ -35,4 +35,6 @@ public sealed record WorkItemResponse(
     WorkItemTotals? Totals = null,
     int WatcherCount = 0,
     bool IsWatching = false,
-    int AttachmentCount = 0);
+    int AttachmentCount = 0,
+    decimal SpentHours = 0,
+    IReadOnlyList<Guid>? AllowedToStatusIds = null);

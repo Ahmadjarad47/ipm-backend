@@ -13,6 +13,7 @@ internal sealed class CreateWorkflowCommandHandler(IApplicationDbContext db, IUn
     public async ValueTask<Result<WorkflowResponse>> Handle(CreateWorkflowCommand command, CancellationToken cancellationToken)
     {
         WorkflowChecks.EnsureDefinitionValid(command.Scope, command.StatusIds, command.InitialStatusId, command.Transitions); // R6 to R10
+        await WorkflowRuleChecks.EnsureAsync(db, command.Scope, command.Transitions, cancellationToken); // spec 15 R12
 
         var created = Workflow.Create(
             command.Key, command.Name, command.Scope, command.StatusIds, command.InitialStatusId, command.Transitions); // R5

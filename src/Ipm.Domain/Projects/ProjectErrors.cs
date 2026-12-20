@@ -99,4 +99,7 @@ public static class ProjectErrors
     /// <summary>Spec 14 R6.</summary>
     public static readonly Error HealthInvalid = Error.Validation(
         "Project.HealthInvalid", "حالة سير المشروع غير صالحة، والشرح لا يزيد على 4000 حرف.");
+
+    /// <summary>Spec 15 R9.</summary>
+    public static Error DepartmentsInvalid(string reason) => Error.Failure("Project.DepartmentsInvalid", reason);
 }

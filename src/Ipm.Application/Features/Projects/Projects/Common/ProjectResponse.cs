@@ -37,4 +37,5 @@ public sealed record ProjectResponse(
     ProjectHealth? Health = null,
     string HealthNote = "",
     DateTimeOffset? HealthUpdatedAt = null,
-    Guid? HealthUpdatedBy = null);
+    Guid? HealthUpdatedBy = null,
+    IReadOnlyList<ProjectDepartmentResponse>? Departments = null);

@@ -8,4 +8,6 @@ internal static class WorkTags
     public const string Comments = "التعليقات";
     public const string Attachments = "مرفقات الأعمال";
     public const string Watchers = "المتابعون";
+    public const string Time = "تسجيل الوقت";
+    public const string History = "سجل OpenProject";
 }

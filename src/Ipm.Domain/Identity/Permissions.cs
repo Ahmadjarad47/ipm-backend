@@ -1,7 +1,7 @@
 namespace Ipm.Domain.Identity;
 
 /// <summary>
-/// The 49 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
+/// The 52 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
 /// They are code, not data: every endpoint names the one it needs; who holds them is configured through roles.
 /// Adding a key here gives it to the built-in <c>system_admin</c> role at the next start (the seeder syncs it).
 /// </summary>
@@ -70,6 +70,15 @@ public static class Permissions
     /// <summary>Spec 14.8: create, change and delete the versions of a project.</summary>
     public const string VersionsManage = "versions.manage";
 
+    /// <summary>Spec 15.1: log your own time, see and change your own entries.</summary>
+    public const string TimeLog = "time.log";
+
+    /// <summary>Spec 15.1: see everyone's time in the project.</summary>
+    public const string TimeView = "time.view";
+
+    /// <summary>Spec 15.1: log, change and delete other people's time.</summary>
+    public const string TimeManage = "time.manage";
+
     public static readonly IReadOnlyList<PermissionGroup> Groups =
     [
         Group("projects", "المشاريع",
@@ -79,6 +88,10 @@ public static class Permissions
             (ProjectsArchive, "أرشفة المشروع واستعادته"),
             (ProjectsMembersManage, "إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم"),
             (VersionsManage, "إدارة إصدارات المشروع: إنشاؤها وتعديلها وحذفها")),
+        Group("time", "الوقت",
+            (TimeLog, "تسجيل وقتك على الأعمال وتعديل سجلاتك"),
+            (TimeView, "عرض وقت جميع أعضاء المشروع"),
+            (TimeManage, "تسجيل وقت الآخرين وتعديله وحذفه")),
         Group("tasks", "المهام",
             (TasksView, "عرض الأعمال"),
             (TasksCreate, "إنشاء أعمال جديدة"),

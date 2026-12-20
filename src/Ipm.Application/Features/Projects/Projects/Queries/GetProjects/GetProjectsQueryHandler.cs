@@ -39,6 +39,7 @@ internal sealed class GetProjectsQueryHandler(IApplicationDbContext db, IUserCon
         var total = await projects.CountAsync(cancellationToken);
         var rows = await Sort(projects, query)
             .Include(p => p.Members)
+            .Include(p => p.Departments)
             .Skip(query.Page.Skip)
             .Take(query.Page.Take)
             .ToListAsync(cancellationToken);

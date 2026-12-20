@@ -20,5 +20,11 @@ internal sealed class ProjectMemberConfiguration : IEntityTypeConfiguration<Proj
 
         builder.HasOne<User>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Role>().WithMany().HasForeignKey(m => m.RoleId).OnDelete(DeleteBehavior.Restrict);
+
+        // Spec 15: extra roles and the department a membership came from.
+        builder.Ignore(m => m.AllRoleIds);
+        builder.Property(m => m.ExtraRoleIds).HasColumnName("extra_role_ids").HasDefaultValueSql("'{}'::uuid[]");
+        builder.HasIndex(m => m.ViaDepartmentId);
+        builder.HasOne<Ipm.Domain.Organization.Department>().WithMany().HasForeignKey(m => m.ViaDepartmentId).OnDelete(DeleteBehavior.Restrict);
     }
 }

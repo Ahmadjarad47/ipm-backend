@@ -98,4 +98,17 @@ public interface IApplicationDbContext
     DbSet<WorkItemAttachment> WorkItemAttachments { get; }
 
     DbSet<WorkItemWatcher> WorkItemWatchers { get; }
+
+    // Part 15: OpenProject parity (phase 2).
+    DbSet<TimeActivity> TimeActivities { get; }
+
+    DbSet<TimeEntry> TimeEntries { get; }
+
+    DbSet<CommentReaction> CommentReactions { get; }
+
+    DbSet<WorkItemHistoryEntry> WorkItemHistory { get; }
+
+    DbSet<ProjectHistoryEntry> ProjectHistory { get; }
+
+    DbSet<ProjectDepartment> ProjectDepartments { get; }
 }
