@@ -39,6 +39,46 @@ await using (var check = new NpgsqlCommand("select to_regclass('projects.version
 await using var tx = await db.BeginTransactionAsync(ct);
 var writer = new Writer(db, tx);
 
+// Phase 2 (spec 15): only adds what IPM can now hold, on top of phase 1. Nothing is wiped, no file is stored.
+if (args.Contains("--phase2"))
+{
+    await using (var check2 = new NpgsqlCommand("select to_regclass('work.time_entries') is not null and to_regclass('projects.project_departments') is not null", db, tx))
+    {
+        if (await check2.ExecuteScalarAsync(ct) is not true)
+        {
+            throw new InvalidOperationException("The IPM database is not migrated to part 15 yet: start the new API once first.");
+        }
+    }
+
+    var op2 = await Source2.LoadAsync(source, ct);
+    Log($"read {op2.TimeEntries.Count} time entries, {op2.Reactions.Count} reactions, {op2.WorkPackageVersions.Count} work package versions, {op2.ProjectVersions.Count} project versions");
+    var phase2 = new Phase2Importer(op, op2, writer);
+    await phase2.RunAsync(ct);
+    foreach (var (table, count) in writer.Counts)
+    {
+        Log($"  {table,-48} {count,6}");
+    }
+
+    if (dryRun)
+    {
+        await tx.RollbackAsync(ct);
+        Log("dry run: rolled back");
+    }
+    else
+    {
+        await tx.CommitAsync(ct);
+        Log("committed");
+    }
+
+    Console.WriteLine("== notes");
+    foreach (var note in phase2.Notes)
+    {
+        Console.WriteLine($"  - {note}");
+    }
+
+    return;
+}
+
 // 1. Wipe every IPM table (the owner's decision: IPM starts again from OpenProject), except the migration history and the two security
 //    trails: audit_log is append-only and hash-chained (the database refuses to erase it, on purpose) and security_events goes with it; both
 //    stay as the history of the data that was there before.
