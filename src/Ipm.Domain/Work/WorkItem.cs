@@ -20,7 +20,7 @@ public sealed class WorkItem : AuditableEntity, IAuditSubject
 
 
     public const int TitleMaxLength = 200;
-    public const int DescriptionMaxLength = 20000;
+    public const int DescriptionMaxLength = 50000;
 
     private WorkItem() { }
 
