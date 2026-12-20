@@ -213,6 +213,9 @@ internal sealed class Importer(Source op, string filesRoot)
         if (p.Contains("manage_versions")) { set.Add(Permissions.VersionsManage); }
         if (p.Contains("manage_types")) { set.Add(Permissions.ProjectWorkItemTypesConfigure); }
         if (p.Contains("export_work_packages")) { set.UnionWith([Permissions.ReportsView, Permissions.ReportsExport]); }
+
+        // Phase 3 (spec 16): meetings, documents and public views.
+        set.UnionWith(Phase3Importer.PhaseThreeKeys(p));
         return [.. Permissions.All.Where(set.Contains)];
     }
 

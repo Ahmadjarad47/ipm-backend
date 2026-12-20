@@ -39,6 +39,46 @@ await using (var check = new NpgsqlCommand("select to_regclass('projects.version
 await using var tx = await db.BeginTransactionAsync(ct);
 var writer = new Writer(db, tx);
 
+// Phase 3 (spec 16): meetings, documents, saved views, favourites, field roles, old notifications, deletions; corrects the project types.
+if (args.Contains("--phase3"))
+{
+    await using (var check3 = new NpgsqlCommand("select to_regclass('work.meetings') is not null and to_regclass('work.saved_views') is not null", db, tx))
+    {
+        if (await check3.ExecuteScalarAsync(ct) is not true)
+        {
+            throw new InvalidOperationException("The IPM database is not migrated to part 16 yet: start the new API once first.");
+        }
+    }
+
+    var op3 = await Source3.LoadAsync(source, ct);
+    Log($"read {op3.Meetings.Count} meetings, {op3.Documents.Count} documents, {op3.Queries.Count} saved queries, {op3.Notifications.Count} notifications, {op3.Favorites.Count} favourites");
+    var phase3 = new Phase3Importer(op, op3, writer);
+    await phase3.RunAsync(ct);
+    foreach (var (table, count) in writer.Counts)
+    {
+        Log($"  {table,-48} {count,6}");
+    }
+
+    if (dryRun)
+    {
+        await tx.RollbackAsync(ct);
+        Log("dry run: rolled back");
+    }
+    else
+    {
+        await tx.CommitAsync(ct);
+        Log("committed");
+    }
+
+    Console.WriteLine("== notes");
+    foreach (var note in phase3.Notes)
+    {
+        Console.WriteLine($"  - {note}");
+    }
+
+    return;
+}
+
 // Phase 2 (spec 15): only adds what IPM can now hold, on top of phase 1. Nothing is wiped, no file is stored.
 if (args.Contains("--phase2"))
 {
