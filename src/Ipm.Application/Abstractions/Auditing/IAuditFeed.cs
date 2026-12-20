@@ -26,4 +26,7 @@ public interface IAuditFeed
 
     /// <summary>Spec 14 R8: a download of a work item attachment is an event of the log.</summary>
     Task RecordWorkItemAttachmentDownloadAsync(Guid? userId, Guid projectId, Guid workItemId, Guid attachmentId, string fileName, CancellationToken cancellationToken);
+
+    /// <summary>Spec 16 R7: a download of a document file is an event of the log, like a work item file.</summary>
+    Task RecordDocumentAttachmentDownloadAsync(Guid? userId, Guid projectId, Guid documentId, Guid attachmentId, string fileName, CancellationToken cancellationToken);
 }

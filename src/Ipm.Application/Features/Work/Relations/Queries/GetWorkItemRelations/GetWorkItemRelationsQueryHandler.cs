@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Work.Relations.Common;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Work.Relations.Queries.GetWorkItemRelations;
 
-internal sealed class GetWorkItemRelationsQueryHandler(IApplicationDbContext db, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+internal sealed class GetWorkItemRelationsQueryHandler(IApplicationDbContext db, IOrganizationSettings settings, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
     : IQueryHandler<GetWorkItemRelationsQuery, IReadOnlyList<RelationViewResponse>>
 {
     public async ValueTask<Result<IReadOnlyList<RelationViewResponse>>> Handle(GetWorkItemRelationsQuery query, CancellationToken cancellationToken)
@@ -31,6 +32,7 @@ internal sealed class GetWorkItemRelationsQueryHandler(IApplicationDbContext db,
         var typeIds = relations.Select(r => r.RelationTypeId).Distinct().ToList();
         var types = await db.RelationTypes.AsNoTracking().Where(t => typeIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, cancellationToken);
 
+        var workingDays = (await settings.GetAsync(cancellationToken)).EffectiveWorkingDays(); // spec 16 R13
         var views = new List<RelationViewResponse>();
         foreach (var relation in relations)
         {
@@ -41,7 +43,7 @@ internal sealed class GetWorkItemRelationsQueryHandler(IApplicationDbContext db,
             }
 
             var type = types[relation.RelationTypeId];
-            views.Add(new RelationViewResponse(relation.ToResponse(), outgoing ? type.Name : type.InverseName, other.ToResponse(), outgoing));
+            views.Add(new RelationViewResponse(relation.ToResponse(), outgoing ? type.Name : type.InverseName, other.ToResponse(workingDays), outgoing));
         }
 
         return views;

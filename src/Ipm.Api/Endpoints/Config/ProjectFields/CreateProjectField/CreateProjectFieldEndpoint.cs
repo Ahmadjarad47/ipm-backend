@@ -13,7 +13,7 @@ internal sealed class CreateProjectFieldEndpoint : IEndpoint
                 (await sender.Send(
                     new CreateProjectFieldCommand(
                         r.Key ?? string.Empty, r.Label, r.Type ?? FieldType.Text, r.Multiple ?? false, r.Required ?? false, r.SectionId, r.SortOrder ?? 0,
-                        r.Options, r.Hint, r.Min, r.Max, r.Active ?? true), ct))
+                        r.Options, r.Hint, r.Min, r.Max, r.Active ?? true, r.GrantsRoleId), ct))
                     .ToCreatedETagResult(response, f => f.Version, _ => "/api/v1/project-fields"))
             .RequireAuthorization(Permissions.SettingsManage)
             .WithTags(ConfigTags.ProjectFields)

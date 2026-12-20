@@ -43,6 +43,24 @@ public sealed partial class ProjectField : AuditableEntity
 
     public bool IsActive { get; private set; } = true;
 
+    /// <summary>
+    /// Spec 16 R11: only for a <see cref="FieldType.User"/> field. Everyone chosen in the field becomes a member of the project with this
+    /// project role (or gets it as an extra role). The role itself (project scope, within the caller's permissions) is checked by the handler.
+    /// </summary>
+    public Guid? GrantsRoleId { get; private set; }
+
+    /// <summary>Spec 16 R11.</summary>
+    public Result SetGrantsRole(Guid? roleId)
+    {
+        if (roleId is not null && Type != FieldType.User)
+        {
+            return ProjectFieldErrors.GrantsRoleInvalid("الدور يُعطى من حقل نوعه مستخدم فقط.");
+        }
+
+        GrantsRoleId = roleId;
+        return Result.Success();
+    }
+
     public static bool IsValidKey(string key) => KeyPattern().IsMatch(key);
 
     public static Result<ProjectField> Create(

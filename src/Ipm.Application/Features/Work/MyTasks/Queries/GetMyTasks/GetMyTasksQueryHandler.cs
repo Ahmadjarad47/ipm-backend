@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Common;
 using Ipm.Application.Common.Pagination;
 using Ipm.Application.Features.Identity.Common;
@@ -13,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Work.MyTasks.Queries.GetMyTasks;
 
-internal sealed class GetMyTasksQueryHandler(IApplicationDbContext db, IUserContext currentUser, IAccessService access, TimeProvider time)
+internal sealed class GetMyTasksQueryHandler(IApplicationDbContext db, IOrganizationSettings settings, IUserContext currentUser, IAccessService access, TimeProvider time)
     : IQueryHandler<GetMyTasksQuery, MyTasksResponse>
 {
     public const string OpenState = "open";
@@ -52,9 +53,10 @@ internal sealed class GetMyTasksQueryHandler(IApplicationDbContext db, IUserCont
         var withGit = rows.Where(i => caller.Value.Can(Permissions.GitView, i.ProjectId)).ToList();
         var dev = await DevIndicators.LoadAsync(db, withGit, cancellationToken);
 
+        var workingDays = (await settings.GetAsync(cancellationToken)).EffectiveWorkingDays(); // spec 16 R13
         var page = rows.Select(i =>
         {
-            var response = dev.TryGetValue(i.Id, out var d) ? i.ToResponse() with { Dev = d } : i.ToResponse();
+            var response = dev.TryGetValue(i.Id, out var d) ? i.ToResponse(workingDays) with { Dev = d } : i.ToResponse(workingDays);
             var (code, name) = projects[i.ProjectId];
             return MyTaskItem.From(response, code, name, categories[i.StatusId], wantsDone ? null : Bucket(i.DueDate, today, weekEnd));
         }).ToList();

@@ -10,4 +10,6 @@ internal static class WorkTags
     public const string Watchers = "المتابعون";
     public const string Time = "تسجيل الوقت";
     public const string History = "سجل OpenProject";
+    public const string Meetings = "الاجتماعات";
+    public const string Views = "العروض المحفوظة";
 }

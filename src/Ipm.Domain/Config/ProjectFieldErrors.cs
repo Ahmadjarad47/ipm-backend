@@ -25,6 +25,9 @@ public static class ProjectFieldErrors
 
     public static Error Invalid(string reason) => Error.Validation("ProjectField.Invalid", reason);
 
+    /// <summary>R11 (spec 16): a field that gives a role is a user field, and the role is a project role within the caller's permissions.</summary>
+    public static Error GrantsRoleInvalid(string reason) => Error.Failure("ProjectField.Invalid", reason);
+
     public static readonly Error SectionInvalid = Error.Validation(
         "ProjectField.SectionInvalid", "اسم القسم مطلوب ولا يزيد على 100 حرف، والترتيب عدد غير سالب.");
 

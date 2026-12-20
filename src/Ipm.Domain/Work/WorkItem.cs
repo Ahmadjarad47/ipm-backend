@@ -91,7 +91,13 @@ public sealed class WorkItem : AuditableEntity, IAuditSubject
             return WorkItemErrors.ProgressInvalid;
         }
 
+        var previous = AccountableId;
         AccountableId = accountableId;
+        if (accountableId is { } accountable && accountable != previous)
+        {
+            RaiseDomainEvent(new Ipm.Domain.Activity.Events.WorkItemAccountableChanged(Id, ProjectId, Ref, Title, accountable)); // spec 16 R12
+        }
+
         VersionId = versionId;
         EstimateHours = estimateHours is { } e ? decimal.Round(e, 2) : null;
         RemainingHours = remainingHours is { } r ? decimal.Round(r, 2) : null;

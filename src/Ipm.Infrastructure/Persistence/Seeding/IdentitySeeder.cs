@@ -72,6 +72,7 @@ public static class IdentitySeeder
             Permissions.WorkItemTypesView, Permissions.ProjectWorkItemTypesConfigure,
             Permissions.WorkItemRelationsView, Permissions.WorkItemRelationsCreate, Permissions.WorkItemRelationsDelete,
             Permissions.TimeLog, Permissions.TimeView, Permissions.TimeManage,
+            Permissions.MeetingsView, Permissions.MeetingsManage, Permissions.DocumentsView, Permissions.DocumentsManage, Permissions.ViewsPublish,
         ];
 
         string[] teamMember =
@@ -80,16 +81,21 @@ public static class IdentitySeeder
             Permissions.ApprovalsRequest, Permissions.ApprovalsView, Permissions.CommentsCreate, Permissions.CommentsEditOwn,
             Permissions.FilesUpload, Permissions.FilesDownload, Permissions.GitView, Permissions.DashboardView, Permissions.WorkItemTypesView,
             Permissions.WorkItemRelationsView, Permissions.WorkItemRelationsCreate, Permissions.TimeLog,
+            Permissions.MeetingsView, Permissions.MeetingsManage, Permissions.DocumentsView, Permissions.DocumentsManage,
         ];
 
         string[] approver =
         [
             Permissions.ProjectsView, Permissions.TasksView, Permissions.ApprovalsView, Permissions.ApprovalsDecide, Permissions.CommentsCreate,
             Permissions.FilesDownload, Permissions.GitView, Permissions.DashboardView, Permissions.ReportsView, Permissions.WorkItemRelationsView,
-            Permissions.TimeView,
+            Permissions.TimeView, Permissions.MeetingsView, Permissions.DocumentsView,
         ];
 
-        string[] viewer = [Permissions.ProjectsView, Permissions.TasksView, Permissions.DashboardView, Permissions.WorkItemRelationsView, Permissions.TimeView];
+        string[] viewer =
+        [
+            Permissions.ProjectsView, Permissions.TasksView, Permissions.DashboardView, Permissions.WorkItemRelationsView, Permissions.TimeView,
+            Permissions.MeetingsView, Permissions.DocumentsView,
+        ];
 
         Role[] roles =
         [

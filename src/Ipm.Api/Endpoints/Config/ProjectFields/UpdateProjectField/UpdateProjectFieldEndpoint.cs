@@ -18,7 +18,7 @@ internal sealed class UpdateProjectFieldEndpoint : IEndpoint
                 return (await sender.Send(
                         new UpdateProjectFieldCommand(
                             id, r.Key, r.Type, r.Label, r.Multiple ?? false, r.Required ?? false, r.SectionId, r.SortOrder ?? 0, r.Options, r.Hint,
-                            r.Min, r.Max, r.Active ?? true, version), ct))
+                            r.Min, r.Max, r.Active ?? true, version, r.GrantsRoleId), ct))
                     .ToETagResult(http.Response, f => f.Version);
             })
             .RequireAuthorization(Permissions.SettingsManage)

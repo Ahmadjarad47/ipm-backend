@@ -1,3 +1,4 @@
+using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
 using Ipm.Application.Features.Config.ProjectFields.Common;
@@ -7,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Config.ProjectFields.Commands.UpdateProjectField;
 
-internal sealed class UpdateProjectFieldCommandHandler(IApplicationDbContext db, IUnitOfWork unitOfWork)
+internal sealed class UpdateProjectFieldCommandHandler(IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access)
     : ICommandHandler<UpdateProjectFieldCommand, ProjectFieldResponse>
 {
     public async ValueTask<Result<ProjectFieldResponse>> Handle(UpdateProjectFieldCommand command, CancellationToken cancellationToken)
@@ -52,6 +53,23 @@ internal sealed class UpdateProjectFieldCommandHandler(IApplicationDbContext db,
                 {
                     return ProjectFieldErrors.OptionInUse(used);
                 }
+            }
+        }
+
+        // Spec 16 R11: only a new role is checked against the caller (keeping the one already set needs nothing more).
+        var previousRole = field.GrantsRoleId;
+        var grants = field.SetGrantsRole(command.GrantsRoleId);
+        if (grants.IsFailure)
+        {
+            return grants.Error;
+        }
+
+        if (command.GrantsRoleId != null && command.GrantsRoleId != previousRole)
+        {
+            var role = await ProjectFieldRoleCheck.EnsureAsync(db, currentUser, access, command.GrantsRoleId, cancellationToken);
+            if (role.IsFailure)
+            {
+                return role.Error;
             }
         }
 

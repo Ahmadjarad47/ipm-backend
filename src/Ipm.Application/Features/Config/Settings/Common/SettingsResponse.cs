@@ -13,4 +13,5 @@ public sealed record SettingsResponse(
     bool ProjectsPrivateByDefault,
     IReadOnlyList<Guid> ProgressIncludedTypeIds,
     uint Version,
-    Ipm.Domain.Config.ProgressMode ProgressMode = Ipm.Domain.Config.ProgressMode.Manual);
+    Ipm.Domain.Config.ProgressMode ProgressMode = Ipm.Domain.Config.ProgressMode.Manual,
+    IReadOnlyList<int>? WorkingDays = null);

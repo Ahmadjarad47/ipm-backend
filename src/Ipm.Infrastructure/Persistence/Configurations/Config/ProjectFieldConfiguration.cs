@@ -16,6 +16,7 @@ internal sealed class ProjectFieldConfiguration : IEntityTypeConfiguration<Proje
             t.HasCheckConstraint("ck_project_fields_type", $"type IN ({types})");
             t.HasCheckConstraint("ck_project_fields_multiple", "NOT is_multiple OR type IN ('select', 'user')");
             t.HasCheckConstraint("ck_project_fields_sort_order", "sort_order >= 0");
+            t.HasCheckConstraint("ck_project_fields_grants_role", "grants_role_id IS NULL OR type = 'user'"); // spec 16 R11
         });
 
         builder.HasKey(f => f.Id);
@@ -26,5 +27,6 @@ internal sealed class ProjectFieldConfiguration : IEntityTypeConfiguration<Proje
         builder.Property(f => f.Options).HasJsonbList();
         builder.HasIndex(f => f.Key).IsUnique();
         builder.HasOne<ProjectFieldSection>().WithMany().HasForeignKey(f => f.SectionId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Ipm.Domain.Identity.Role>().WithMany().HasForeignKey(f => f.GrantsRoleId).OnDelete(DeleteBehavior.Restrict);
     }
 }

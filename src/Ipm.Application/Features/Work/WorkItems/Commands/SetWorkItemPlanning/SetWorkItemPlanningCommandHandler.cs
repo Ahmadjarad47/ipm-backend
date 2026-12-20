@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Identity;
@@ -9,7 +10,7 @@ using Ipm.Domain.Work;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.SetWorkItemPlanning;
 
 internal sealed class SetWorkItemPlanningCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
     : ICommandHandler<SetWorkItemPlanningCommand, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(SetWorkItemPlanningCommand command, CancellationToken cancellationToken)
@@ -53,6 +54,6 @@ internal sealed class SetWorkItemPlanningCommandHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return item.ToResponse();
+        return item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

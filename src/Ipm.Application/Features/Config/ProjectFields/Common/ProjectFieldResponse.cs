@@ -17,4 +17,5 @@ public sealed record ProjectFieldResponse(
     decimal? Min,
     decimal? Max,
     bool Active,
-    uint Version);
+    uint Version,
+    Guid? GrantsRoleId = null);

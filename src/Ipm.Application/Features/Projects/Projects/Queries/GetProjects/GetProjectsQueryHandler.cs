@@ -36,6 +36,13 @@ internal sealed class GetProjectsQueryHandler(IApplicationDbContext db, IUserCon
 
         projects = Filter(projects, query);
 
+        // Spec 16 R10: the caller's starred projects.
+        var me = caller.Value.UserId;
+        if (query.Favorite == true)
+        {
+            projects = projects.Where(p => db.ProjectFavorites.Any(f => f.UserId == me && f.ProjectId == p.Id));
+        }
+
         var total = await projects.CountAsync(cancellationToken);
         var rows = await Sort(projects, query)
             .Include(p => p.Members)
@@ -47,7 +54,11 @@ internal sealed class GetProjectsQueryHandler(IApplicationDbContext db, IUserCon
         var stats = await ProjectWorkStats.LoadAsync(db, [.. rows.Select(p => p.Id)], RiyadhClock.Today(time), cancellationToken);
         var repositories = await ProjectRepositories.LoadAsync(db, caller.Value, [.. rows.Select(p => p.Id)], cancellationToken);
         var hierarchy = await ProjectHierarchy.LoadAsync(db, caller.Value, rows, cancellationToken);
-        return new PagedList<ProjectResponse>([.. rows.Select(p => p.ToResponse().With(stats).With(repositories).With(hierarchy))], Math.Max(query.Page.Page, 1), query.Page.Take, total);
+        var ids = rows.Select(p => p.Id).ToList();
+        var favorites = await db.ProjectFavorites.AsNoTracking().Where(f => f.UserId == me && ids.Contains(f.ProjectId)).Select(f => f.ProjectId).ToListAsync(cancellationToken);
+        return new PagedList<ProjectResponse>(
+            [.. rows.Select(p => p.ToResponse().With(stats).With(repositories).With(hierarchy) with { IsFavorite = favorites.Contains(p.Id) })],
+            Math.Max(query.Page.Page, 1), query.Page.Take, total);
     }
 
     private static IQueryable<Project> Filter(IQueryable<Project> projects, GetProjectsQuery query)

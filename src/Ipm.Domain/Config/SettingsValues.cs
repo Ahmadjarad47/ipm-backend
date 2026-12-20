@@ -12,7 +12,8 @@ public sealed record SettingsValues(
     int AuditRetentionDays,
     bool ProjectsPrivateByDefault,
     IReadOnlyList<Guid> ProgressIncludedTypeIds,
-    ProgressMode ProgressMode = ProgressMode.Manual)
+    ProgressMode ProgressMode = ProgressMode.Manual,
+    IReadOnlyList<int>? WorkingDays = null)
 {
     /// <summary>Executable and script types are never allowed, whatever the settings say.</summary>
     public static readonly IReadOnlyList<string> BlockedExtensions = ["exe", "bat", "cmd", "sh", "ps1", "msi", "js", "vbs", "jar", "scr", "dll", "com"];
@@ -28,5 +29,9 @@ public sealed record SettingsValues(
         TimeZone: "Asia/Riyadh",
         AuditRetentionDays: 2555,
         ProjectsPrivateByDefault: true,
-        ProgressIncludedTypeIds: []);
+        ProgressIncludedTypeIds: [],
+        WorkingDays: WorkCalendar.DefaultDays);
+
+    /// <summary>Spec 16 R13: the working days; a cached copy from before they existed reads as the default.</summary>
+    public IReadOnlyList<int> EffectiveWorkingDays() => WorkingDays is { Count: > 0 } days ? days : WorkCalendar.DefaultDays;
 }

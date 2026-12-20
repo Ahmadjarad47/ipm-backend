@@ -19,4 +19,5 @@ public sealed record UpdateProjectFieldCommand(
     decimal? Min,
     decimal? Max,
     bool Active,
-    uint ExpectedVersion) : ICommand<ProjectFieldResponse>;
+    uint ExpectedVersion,
+    Guid? GrantsRoleId = null) : ICommand<ProjectFieldResponse>;

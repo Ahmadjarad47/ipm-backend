@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Projects.Projects.Common;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.CreateWorkItem;
 
 internal sealed class CreateWorkItemCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IWorkItemNumbering numbering, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog,
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IWorkItemNumbering numbering, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog,
     TimeProvider time)
     : ICommandHandler<CreateWorkItemCommand, WorkItemResponse>
 {
@@ -103,6 +104,6 @@ internal sealed class CreateWorkItemCommandHandler(
         // Spec 14 R11: the author follows the new item.
         db.WorkItemWatchers.Add(WorkItemWatcher.Create(created.Value.Id, caller.UserId, time.GetUtcNow(), caller.UserId));
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return created.Value.ToResponse();
+        return created.Value.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

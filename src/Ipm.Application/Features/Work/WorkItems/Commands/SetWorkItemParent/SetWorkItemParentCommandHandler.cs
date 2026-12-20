@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Approvals.Approvals.Common;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Approvals;
@@ -11,7 +12,7 @@ using Ipm.Domain.Work;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.SetWorkItemParent;
 
 internal sealed class SetWorkItemParentCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
     : ICommandHandler<SetWorkItemParentCommand, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(SetWorkItemParentCommand command, CancellationToken cancellationToken)
@@ -59,6 +60,6 @@ internal sealed class SetWorkItemParentCommandHandler(
         item.SetParent(command.ParentId);
         await ApprovalSupersession.SupersedeAsync(db, ApprovalSubjectType.WorkItem, item.Id, parentChanged ? ["parentId"] : [], cancellationToken); // R11 of part 06
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return item.ToResponse();
+        return item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

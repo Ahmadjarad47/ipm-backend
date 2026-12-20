@@ -1,0 +1,313 @@
+### الجزء 16: مطابقة OpenProject — المرحلة 3 (الاجتماعات، المستندات، العروض المحفوظة، المفضّلة، حقل بيعطي دوراً، إشعارات المسؤول، أيام العمل)
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. حساب التطوير: admin / Admin12345
+### الكتابة على مورد له ETag بتحتاج If-Match: انسخ ETag من رد القراءة أو من رد آخر كتابة.
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### مراجع
+# @name projects
+GET {{api}}/projects?sort=code&pageSize=1
+Authorization: Bearer {{token}}
+
+###
+@projectId = {{projects.response.body.$.items[0].id}}
+@memberId = {{projects.response.body.$.items[0].members[0].userId}}
+
+###
+# @name items
+GET {{api}}/work-items?projectId={{projectId}}&sort=ref&pageSize=1
+Authorization: Bearer {{token}}
+
+###
+@itemId = {{items.response.body.$.items[0].id}}
+
+### ───── 16.1 الاجتماعات ─────
+### إنشاء اجتماع (meetings.manage) — المدة 1–1440، والمدعوون أعضاء (422 Meeting.ParticipantsInvalid)؛ كل مدعو بيوصله meeting.invited
+# @name meeting
+POST {{api}}/projects/{{projectId}}/meetings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "اجتماع متابعة", "location": "قاعة 2", "startsAt": "2026-12-28T07:00:00Z", "durationMinutes": 60, "participantIds": ["{{memberId}}"] }
+
+###
+@meetingId = {{meeting.response.body.id}}
+
+### الاجتماعات التي تراها (الأقرب أولاً) — state: open أو closed؛ from وto أيام شاملة بتوقيت المؤسسة على موعد البداية
+GET {{api}}/meetings?projectId={{projectId}}&state=open&from=2026-12-01&to=2026-12-31&page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### اجتماع مع المدعوين وجدول الأعمال (ETag)
+# @name meetingRead
+GET {{api}}/meetings/{{meetingId}}
+Authorization: Bearer {{token}}
+
+### تعديل (If-Match) — المغلق ← 422 Meeting.Closed
+# @name meetingEdit
+PUT {{api}}/meetings/{{meetingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{meetingRead.response.headers.ETag}}
+
+{ "title": "اجتماع متابعة أسبوعي", "location": "قاعة 2", "startsAt": "2026-12-28T07:00:00Z", "durationMinutes": 90 }
+
+### المدعوون والحضور: القائمة كاملة (If-Match)
+# @name participants
+PUT {{api}}/meetings/{{meetingId}}/participants
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{meetingEdit.response.headers.ETag}}
+
+{ "participants": [ { "userId": "{{memberId}}", "invited": true, "attended": null } ] }
+
+### إضافة بند لجدول الأعمال (If-Match على الاجتماع) — عنوان أو عمل من نفس المشروع
+# @name agenda1
+POST {{api}}/meetings/{{meetingId}}/agenda-items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{participants.response.headers.ETag}}
+
+{ "title": "مراجعة التقدّم", "notes": "ما أُنجز هذا الأسبوع", "durationMinutes": 20, "presenterId": "{{memberId}}", "workItemId": "{{itemId}}", "inBacklog": false }
+
+### بند ثاني
+# @name agenda2
+POST {{api}}/meetings/{{meetingId}}/agenda-items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{agenda1.response.headers.ETag}}
+
+{ "title": "المخاطر والقرارات", "durationMinutes": 15 }
+
+###
+@firstItemId = {{agenda2.response.body.$.agenda[0].id}}
+@secondItemId = {{agenda2.response.body.$.agenda[1].id}}
+
+### ترتيب جدول الأعمال: كل البنود بالترتيب الجديد (If-Match)
+# @name agendaOrder
+PUT {{api}}/meetings/{{meetingId}}/agenda-items/order
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{agenda2.response.headers.ETag}}
+
+{ "ids": ["{{secondItemId}}", "{{firstItemId}}"] }
+
+### إغلاق (If-Match) — بعدها ما بيتغيّر إلا outcome والحضور
+# @name meetingClose
+POST {{api}}/meetings/{{meetingId}}/close
+Authorization: Bearer {{token}}
+If-Match: {{agendaOrder.response.headers.ETag}}
+
+### تعديل بند (If-Match) — بالاجتماع المغلق نفس الحقول مع outcome بس
+# @name agendaEdit
+PUT {{api}}/meetings/{{meetingId}}/agenda-items/{{secondItemId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{meetingClose.response.headers.ETag}}
+
+{ "title": "المخاطر والقرارات", "durationMinutes": 15, "outcome": "تأجيل الإصدار أسبوعاً" }
+
+### إعادة فتح (If-Match)
+# @name meetingReopen
+POST {{api}}/meetings/{{meetingId}}/reopen
+Authorization: Bearer {{token}}
+If-Match: {{agendaEdit.response.headers.ETag}}
+
+### حذف بند (If-Match)
+# @name agendaDelete
+DELETE {{api}}/meetings/{{meetingId}}/agenda-items/{{secondItemId}}
+Authorization: Bearer {{token}}
+If-Match: {{meetingReopen.response.headers.ETag}}
+
+### حذف الاجتماع (If-Match) ← 204
+DELETE {{api}}/meetings/{{meetingId}}
+Authorization: Bearer {{token}}
+If-Match: {{agendaDelete.response.headers.ETag}}
+
+### ───── 16.2 أنواع المستندات ─────
+# @name documentTypes
+GET {{api}}/document-types
+Authorization: Bearer {{token}}
+
+### إنشاء نوع (settings.manage) — اسم مكرر ← 409، افتراضي غير مفعّل ← 422
+# @name newDocumentType
+POST {{api}}/document-types
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Minutes", "sortOrder": 7, "active": true, "isDefault": false }
+
+### تعديل (If-Match) — ما بينحذف، بيتعطّل
+PUT {{api}}/document-types/{{newDocumentType.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{newDocumentType.response.headers.ETag}}
+
+{ "name": "Minutes", "sortOrder": 7, "active": false, "isDefault": false }
+
+### ───── 16.2 المستندات ─────
+### إنشاء مستند (documents.manage) — بدون typeId بياخد الافتراضي
+# @name document
+POST {{api}}/projects/{{projectId}}/documents
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "محضر الانطلاق", "body": "أهداف المشروع والفريق والخطة." }
+
+###
+@documentId = {{document.response.body.id}}
+
+### مستندات المشروع (documents.view)
+GET {{api}}/projects/{{projectId}}/documents
+Authorization: Bearer {{token}}
+
+### مستند مع نصه ومرفقاته (ETag)
+# @name documentRead
+GET {{api}}/documents/{{documentId}}
+Authorization: Bearer {{token}}
+
+### تعديل (If-Match)
+# @name documentEdit
+PUT {{api}}/documents/{{documentId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{documentRead.response.headers.ETag}}
+
+{ "title": "محضر الانطلاق", "typeId": "{{documentTypes.response.body.$[0].id}}", "body": "أهداف المشروع والفريق والخطة الأولى." }
+
+### رفع مرفقات (multipart، الحقل files بيتكرر، 1–10 ملفات، الحجم والنوع من الإعدادات)
+# @name documentFiles
+POST {{api}}/documents/{{documentId}}/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipm
+
+--ipm
+Content-Disposition: form-data; name="files"; filename="ملاحظات.txt"
+Content-Type: text/plain
+
+نص الملف
+--ipm--
+
+###
+@documentFileId = {{documentFiles.response.body.$[0].id}}
+
+### تنزيل مرفق (documents.view) — متل مرفقات العمل: الملف نفسه، و ?inline=true للصور والفيديو
+GET {{api}}/documents/{{documentId}}/attachments/{{documentFileId}}
+Authorization: Bearer {{token}}
+
+### حذف مرفق (documents.manage) ← 204، حذف ناعم
+DELETE {{api}}/documents/{{documentId}}/attachments/{{documentFileId}}
+Authorization: Bearer {{token}}
+
+### حذف المستند (If-Match) ← 204، حذف ناعم
+DELETE {{api}}/documents/{{documentId}}
+Authorization: Bearer {{token}}
+If-Match: {{documentEdit.response.headers.ETag}}
+
+### ───── 16.3 العروض المحفوظة ─────
+### حفظ عرض خاص — العام بيحتاج views.publish (بالمشروع، أو على مستوى النظام إذا للكل) وإلا 403
+# @name view
+POST {{api}}/views
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "المفتوحة عندي", "projectId": "{{projectId}}", "isPublic": false, "state": { "status": "open", "columns": ["ref", "title", "assignees"] } }
+
+### كل عروضي الخاصة، والعامة للكل، والعامة بالمشروع
+GET {{api}}/views?projectId={{projectId}}
+Authorization: Bearer {{token}}
+
+### تعديل (If-Match) — هون صار عاماً لأعضاء المشروع
+# @name viewEdit
+PUT {{api}}/views/{{view.response.body.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{view.response.headers.ETag}}
+
+{ "name": "المفتوحة", "projectId": "{{projectId}}", "isPublic": true, "state": { "status": "open" } }
+
+### حذف (If-Match) ← 204
+DELETE {{api}}/views/{{view.response.body.id}}
+Authorization: Bearer {{token}}
+If-Match: {{viewEdit.response.headers.ETag}}
+
+### ───── 16.4 المفضّلة ─────
+### إضافة (مرتين نجاح) ← 204
+PUT {{api}}/projects/{{projectId}}/favorite
+Authorization: Bearer {{token}}
+
+### مشاريعي المفضّلة (كل مشروع معه isFavorite)
+GET {{api}}/projects?favorite=true
+Authorization: Bearer {{token}}
+
+### إزالة ← 204
+DELETE {{api}}/projects/{{projectId}}/favorite
+Authorization: Bearer {{token}}
+
+### ───── 16.5 حقل مستخدم بيعطي دوراً ─────
+# @name roles
+GET {{api}}/roles
+Authorization: Bearer {{token}}
+
+### grantsRoleId لحقل نوعه user بس، والدور دور مشروع ضمن صلاحياتك (وإلا 422 ProjectField.Invalid)
+# @name sponsorField
+POST {{api}}/project-fields
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "key": "project_sponsor", "label": "راعي المشروع", "type": "user", "multiple": false, "required": false, "grantsRoleId": "{{roles.response.body.$[?(@.key=='viewer')].id}}" }
+
+### حفظ قيم حقول المشروع: المختار بالحقل بيصير عضواً بالدور (أو بياخده إضافياً) (If-Match)
+# @name projectRead
+GET {{api}}/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/projects/{{projectId}}/fields
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{projectRead.response.headers.ETag}}
+
+{ "fields": { "project_sponsor": "{{memberId}}" } }
+
+### ───── 16.6 إشعارات المسؤول ─────
+### تعيين مسؤول بيبعتله work-item.accountable، وبيوصله بعدها تغيير الحالة والتعليق (مرة وحدة)
+# @name itemRead
+GET {{api}}/work-items/{{itemId}}
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/work-items/{{itemId}}/planning
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{itemRead.response.headers.ETag}}
+
+{ "accountableId": "{{memberId}}", "versionId": null, "estimateHours": null, "remainingHours": null, "progressPercent": null }
+
+### ───── 16.7 أيام العمل ─────
+# @name settings
+GET {{api}}/settings
+Authorization: Bearer {{token}}
+
+### أيام ISO (1 الإثنين … 7 الأحد)، يوم واحد على الأقل بدون تكرار (وإلا 400)
+PATCH {{api}}/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{settings.response.headers.ETag}}
+
+{ "workingDays": [1, 2, 3, 4, 7] }
+
+### durationDays = أيام العمل بين البداية والاستحقاق (شاملين)، أو null
+GET {{api}}/work-items/{{itemId}}
+Authorization: Bearer {{token}}

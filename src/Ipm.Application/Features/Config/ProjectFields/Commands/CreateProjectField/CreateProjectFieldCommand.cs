@@ -17,4 +17,5 @@ public sealed record CreateProjectFieldCommand(
     string? Hint,
     decimal? Min,
     decimal? Max,
-    bool Active) : ICommand<ProjectFieldResponse>;
+    bool Active,
+    Guid? GrantsRoleId = null) : ICommand<ProjectFieldResponse>;

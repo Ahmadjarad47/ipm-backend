@@ -111,4 +111,21 @@ public interface IApplicationDbContext
     DbSet<ProjectHistoryEntry> ProjectHistory { get; }
 
     DbSet<ProjectDepartment> ProjectDepartments { get; }
+
+    // Part 16: OpenProject parity (phase 3).
+    DbSet<Meeting> Meetings { get; }
+
+    DbSet<MeetingParticipant> MeetingParticipants { get; }
+
+    DbSet<MeetingAgendaItem> MeetingAgendaItems { get; }
+
+    DbSet<DocumentType> DocumentTypes { get; }
+
+    DbSet<Document> Documents { get; }
+
+    DbSet<DocumentAttachment> DocumentAttachments { get; }
+
+    DbSet<SavedView> SavedViews { get; }
+
+    DbSet<ProjectFavorite> ProjectFavorites { get; }
 }

@@ -106,12 +106,26 @@ internal sealed class CreateProjectCommandHandler(
             return withMembers.Error;
         }
 
+        // Spec 16 R11: the people chosen in a field that gives a role join with it. The caller is a manager of the new project.
+        IReadOnlyList<Guid> granted = [];
+        if (fields is not null)
+        {
+            var held = caller.Value.Effective.Union(managerRole.EffectivePermissions.Where(p => !caller.Value.Denied.Contains(p))).ToList();
+            var applied = await ProjectFieldRoles.ApplyAsync(db, created.Value, fields, held, cancellationToken);
+            if (applied.IsFailure)
+            {
+                return applied.Error;
+            }
+
+            granted = applied.Value;
+        }
+
         db.Projects.Add(created.Value);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        foreach (var member in members)
+        foreach (var userId in members.Select(m => m.UserId).Concat(granted).Distinct())
         {
-            await access.InvalidateAsync(member.UserId, cancellationToken); // their project permissions just appeared
+            await access.InvalidateAsync(userId, cancellationToken); // their project permissions just appeared
         }
 
         return created.Value.ToResponse();

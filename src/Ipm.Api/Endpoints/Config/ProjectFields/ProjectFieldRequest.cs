@@ -2,7 +2,10 @@ using Ipm.Domain.Config;
 
 namespace Ipm.Api.Endpoints.Config.ProjectFields;
 
-/// <summary>The body of create and update. On update <c>key</c> and <c>type</c> are only checked (a different value is refused).</summary>
+/// <summary>
+/// The body of create and update. On update <c>key</c> and <c>type</c> are only checked (a different value is refused). Spec 16 R11:
+/// <c>grantsRoleId</c> (a user field only) is the project role everyone chosen in the field gets; on update a missing value clears it.
+/// </summary>
 public sealed record ProjectFieldRequest(
     string? Key,
     string Label,
@@ -15,4 +18,5 @@ public sealed record ProjectFieldRequest(
     string? Hint,
     decimal? Min,
     decimal? Max,
-    bool? Active);
+    bool? Active,
+    Guid? GrantsRoleId = null);

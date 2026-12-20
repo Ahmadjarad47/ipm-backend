@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Approvals.Approvals.Common;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Approvals;
@@ -11,7 +12,7 @@ using Ipm.Domain.Work;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.ChangeWorkItemType;
 
 internal sealed class ChangeWorkItemTypeCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
     : ICommandHandler<ChangeWorkItemTypeCommand, TypeChangeResponse>
 {
     public async ValueTask<Result<TypeChangeResponse>> Handle(ChangeWorkItemTypeCommand command, CancellationToken cancellationToken)
@@ -54,6 +55,6 @@ internal sealed class ChangeWorkItemTypeCommandHandler(
         item.ChangeType(command.TypeId, TypeChangeAnalysis.Merge(item.Fields, command.Fields));
         await ApprovalSupersession.SupersedeAsync(db, ApprovalSubjectType.WorkItem, item.Id, ["typeId"], cancellationToken); // R11 of part 06
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return new TypeChangeResponse(item.ToResponse(), []);
+        return new TypeChangeResponse(item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays()), []);
     }
 }

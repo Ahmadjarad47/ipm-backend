@@ -1,6 +1,7 @@
 using System.Globalization;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Events;
+using Ipm.Application.Common;
 using Ipm.Application.Features.Activity.Notifications.Common;
 using Ipm.Domain.Activity;
 using Ipm.Domain.Activity.Events;
@@ -26,7 +27,9 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
     IDomainEventHandler<ApprovalSuperseded>,
     IDomainEventHandler<ApprovalReminded>,
     IDomainEventHandler<DelegationCreated>,
-    IDomainEventHandler<PullRequestMerged>
+    IDomainEventHandler<PullRequestMerged>,
+    IDomainEventHandler<WorkItemAccountableChanged>,
+    IDomainEventHandler<MeetingInvited>
 {
     private static string ItemLink(Guid id) => $"/work-items/{id}";
 
@@ -43,11 +46,13 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
 
     public Task Handle(WorkItemStatusChanged e, CancellationToken ct) => RunAsync(async (db, emit) =>
     {
-        var assignees = await db.WorkItems.AsNoTracking().Where(i => i.Id == e.WorkItemId).Select(i => i.AssigneeIds).SingleOrDefaultAsync(ct);
+        var people = await db.WorkItems.AsNoTracking().Where(i => i.Id == e.WorkItemId).Select(i => new { i.AssigneeIds, i.AccountableId }).SingleOrDefaultAsync(ct);
         var watchers = await WatchersAsync(db, e.WorkItemId, e.ProjectId, ct); // spec 14 R12, once each with the assignees
+        var accountable = people?.AccountableId is { } a ? new[] { a } : []; // spec 16 R12, like an assignee
         var names = await StatusNamesAsync(db, e.FromStatusId, e.ToStatusId, ct);
         await emit.EmitAsync(
-            NotificationKinds.WorkItemStatusChanged, (assignees ?? []).Union(watchers), "تغيّرت حالة عمل", $"{e.Ref}: {names[e.FromStatusId]} ← {names[e.ToStatusId]}",
+            NotificationKinds.WorkItemStatusChanged, (people?.AssigneeIds ?? []).Union(watchers).Union(accountable), "تغيّرت حالة عمل",
+            $"{e.Ref}: {names[e.FromStatusId]} ← {names[e.ToStatusId]}",
             ItemLink(e.WorkItemId), e.ProjectId, "work-item", e.WorkItemId, ct);
     }, ct);
 
@@ -59,15 +64,16 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
             return;
         }
 
-        var item = await db.WorkItems.AsNoTracking().Where(i => i.Id == e.SubjectId).Select(i => new { i.ProjectId, i.Ref }).SingleOrDefaultAsync(ct);
+        var item = await db.WorkItems.AsNoTracking().Where(i => i.Id == e.SubjectId).Select(i => new { i.ProjectId, i.Ref, i.AccountableId }).SingleOrDefaultAsync(ct);
         if (item is null)
         {
             return;
         }
 
         var watchers = await WatchersAsync(db, e.SubjectId, item.ProjectId, ct);
+        var people = item.AccountableId is { } accountable ? watchers.Union([accountable]) : watchers; // spec 16 R12: the accountable once, with the watchers
         await emit.EmitAsync(
-            NotificationKinds.WorkItemCommented, watchers.Where(w => w != e.AuthorId && !e.Mentioned.Contains(w)), "تعليق جديد على عمل تتابعه",
+            NotificationKinds.WorkItemCommented, people.Where(w => w != e.AuthorId && !e.Mentioned.Contains(w)), "تعليق جديد على عمل تتابعه",
             $"{item.Ref}: {e.Preview}", ItemLink(e.SubjectId), item.ProjectId, "work-item", e.SubjectId, ct);
     }, ct);
 
@@ -179,6 +185,19 @@ internal sealed class ActivityNotificationHandler(IServiceScopeFactory scopes) :
             await emit.EmitAsync(
                 NotificationKinds.GitPrMerged, item.AssigneeIds, "دُمج Pull Request مرتبط", $"{item.Ref}: {e.Title}", ItemLink(item.Id), e.ProjectId, "work-item", item.Id, ct);
         }
+    }, ct);
+
+    /// <summary>Spec 16 R12: the new accountable of a work item is told (not when they made themselves accountable).</summary>
+    public Task Handle(WorkItemAccountableChanged e, CancellationToken ct) => RunAsync(async (db, emit) =>
+        await emit.EmitAsync(
+            NotificationKinds.WorkItemAccountable, [e.AccountableId], "أصبحت مسؤولاً عن عمل", $"{e.Ref} {e.Title}", ItemLink(e.WorkItemId), e.ProjectId,
+            "work-item", e.WorkItemId, ct), ct);
+
+    /// <summary>Spec 16 R2: everyone newly invited to a meeting is told.</summary>
+    public Task Handle(MeetingInvited e, CancellationToken ct) => RunAsync(async (db, emit) =>
+    {
+        var body = string.Create(CultureInfo.InvariantCulture, $"{e.Title} — {RiyadhClock.LocalTime(e.StartsAt):yyyy-MM-dd HH:mm}");
+        await emit.EmitAsync(NotificationKinds.MeetingInvited, e.Invited, "دُعيت إلى اجتماع", body, $"/meetings/{e.MeetingId}", e.ProjectId, "meeting", e.MeetingId, ct);
     }, ct);
 
     /// <summary>Spec 14 R11: watchers who are still members of the project and active.</summary>
