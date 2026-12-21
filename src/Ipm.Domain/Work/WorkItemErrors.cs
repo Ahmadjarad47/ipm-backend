@@ -125,6 +125,32 @@ public static class WorkItemErrors
 
     /// <summary>R12.</summary>
     public static readonly Error BulkInvalid = Error.Validation("Bulk.Invalid", "إجراء التعديل الجماعي غير صالح.");
+
+    /// <summary>Spec 14 R10.</summary>
+    public static readonly Error AccountableInvalid = Error.Validation(
+        "WorkItem.AccountableInvalid", "المسؤول يجب أن يكون مستخدماً نشطاً من أعضاء المشروع.");
+
+    /// <summary>Spec 14 R11.</summary>
+    public static readonly Error WatchersInvalid = Error.Validation(
+        "WorkItem.WatchersInvalid", "المتابعون يجب أن يكونوا مستخدمين نشطين يستطيعون رؤية العمل، بدون تكرار.");
+
+    /// <summary>Spec 14 R13.</summary>
+    public static readonly Error HoursInvalid = Error.Validation(
+        "WorkItem.HoursInvalid", "الساعات بين 0 و99999، والمتبقي لا يزيد على التقدير.");
+
+    /// <summary>Spec 14 R14.</summary>
+    public static readonly Error ProgressInvalid = Error.Validation("WorkItem.ProgressInvalid", "نسبة الإنجاز بين 0 و100.");
+
+    /// <summary>Spec 14 R14.</summary>
+    public static readonly Error ProgressIsStatusBased = Error.Failure(
+        "WorkItem.ProgressIsStatusBased", "نسبة الإنجاز تُحسب من حالة العمل في إعدادات النظام، ولا تُعدَّل يدوياً.");
+
+    /// <summary>Spec 14 R17.</summary>
+    public static readonly Error VersionInvalid = Error.Failure("WorkItem.VersionInvalid", "الإصدار غير موجود في مشروع هذا العمل.");
+
+    /// <summary>Spec 14 R17.</summary>
+    public static readonly Error VersionNotOpen = Error.Failure(
+        "WorkItem.VersionNotOpen", "الإصدار مقفل أو مغلق ولا يقبل أعمالاً جديدة.");
 }
 
 /// <summary>One reason a type change cannot happen (R10): which part of the item and why.</summary>

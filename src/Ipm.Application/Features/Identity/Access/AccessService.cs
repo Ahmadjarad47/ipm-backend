@@ -41,17 +41,28 @@ internal sealed class AccessService(IApplicationDbContext db, ICacheService cach
         var granted = roles.SelectMany(r => r.Granted).ToHashSet();
         var denied = roles.SelectMany(r => r.Denied).ToHashSet();
 
-        // What the user project roles give them inside each project they belong to.
-        var memberships = await (
-                from m in db.ProjectMembers.AsNoTracking()
-                join r in db.Roles.AsNoTracking() on m.RoleId equals r.Id
-                where m.UserId == userId && r.Scope == RoleScope.Project
-                select new { m.ProjectId, r.Granted, r.Denied })
+        // What the user project roles give them inside each project they belong to. Spec 15 R11: a member may hold extra roles; each role
+        // grants what it grants and denies only its own grants, and the project permissions are the union of the roles.
+        var memberships = await db.ProjectMembers.AsNoTracking()
+            .Where(m => m.UserId == userId)
+            .Select(m => new { m.ProjectId, m.RoleId, m.ExtraRoleIds })
             .ToListAsync(cancellationToken);
+        var roleIds = memberships.SelectMany(m => m.ExtraRoleIds.Prepend(m.RoleId)).Distinct().ToList();
+        var projectRoles = await db.Roles.AsNoTracking()
+            .Where(r => roleIds.Contains(r.Id) && r.Scope == RoleScope.Project)
+            .Select(r => new { r.Id, r.Granted, r.Denied })
+            .ToDictionaryAsync(r => r.Id, cancellationToken);
 
         var projectPermissions = memberships.ToDictionary(
             m => m.ProjectId,
-            m => (IReadOnlyList<string>)[.. Permissions.All.Where(p => m.Granted.Contains(p) && !m.Denied.Contains(p))]);
+            m =>
+            {
+                var held = m.ExtraRoleIds.Prepend(m.RoleId).Where(projectRoles.ContainsKey).Select(r => projectRoles[r]).ToList();
+                return (IReadOnlyList<string>)[.. Permissions.All.Where(p => held.Exists(r => r.Granted.Contains(p) && !r.Denied.Contains(p)))];
+            });
+        var rolesByProject = memberships.ToDictionary(
+            m => m.ProjectId,
+            m => (IReadOnlyList<Guid>)[.. m.ExtraRoleIds.Prepend(m.RoleId).Where(projectRoles.ContainsKey).Distinct()]);
 
         var access = new UserAccess(
             user.Id,
@@ -62,6 +73,7 @@ internal sealed class AccessService(IApplicationDbContext db, ICacheService cach
             [.. Permissions.All.Where(denied.Contains)])
         {
             ProjectPermissions = projectPermissions,
+            ProjectRoles = rolesByProject,
         };
 
         await cache.SetAsync(Key(userId), access, Lifetime, cancellationToken);
@@ -81,7 +93,7 @@ internal sealed class AccessService(IApplicationDbContext db, ICacheService cach
     {
         // A system role reaches users through their role list; a project role through their memberships.
         var holders = await db.Users.Where(u => u.RoleIds.Contains(roleId)).Select(u => u.Id).ToListAsync(cancellationToken);
-        var members = await db.ProjectMembers.Where(m => m.RoleId == roleId).Select(m => m.UserId).Distinct().ToListAsync(cancellationToken);
+        var members = await db.ProjectMembers.Where(m => m.RoleId == roleId || m.ExtraRoleIds.Contains(roleId)).Select(m => m.UserId).Distinct().ToListAsync(cancellationToken);
 
         foreach (var id in holders.Union(members))
         {

@@ -16,7 +16,17 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
             t.HasCheckConstraint("ck_projects_code", "code ~ '^[A-Z][A-Z0-9]{1,9}$'");
             t.HasCheckConstraint("ck_projects_dates", "end_date >= start_date");
             t.HasCheckConstraint("ck_projects_default_type_allowed", "default_type_id = ANY (allowed_type_ids)");
+            t.HasCheckConstraint("ck_projects_parent", "parent_id IS NULL OR parent_id <> id");
+            var healths = string.Join(", ", KebabCaseEnumConverter<ProjectHealth>.AllTexts.Select(h => $"'{h}'"));
+            t.HasCheckConstraint("ck_projects_health", $"health IS NULL OR health IN ({healths})");
         });
+
+        // Spec 14: parent, project fields and health.
+        builder.Property(p => p.Fields).HasJsonbDictionary();
+        builder.Property(p => p.Health).HasConversion<KebabCaseEnumConverter<ProjectHealth>>().HasMaxLength(16);
+        builder.Property(p => p.HealthNote).HasMaxLength(Project.HealthNoteMaxLength).HasDefaultValue(string.Empty);
+        builder.HasIndex(p => p.ParentId);
+        builder.HasOne<Project>().WithMany().HasForeignKey(p => p.ParentId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasKey(p => p.Id);
         builder.Property(p => p.Code).HasMaxLength(Project.CodeMaxLength);
@@ -36,5 +46,7 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
 
         builder.HasMany(p => p.Members).WithOne().HasForeignKey(m => m.ProjectId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(p => p.Members).HasField("_members").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(p => p.Departments).WithOne().HasForeignKey(d => d.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(p => p.Departments).HasField("_departments").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

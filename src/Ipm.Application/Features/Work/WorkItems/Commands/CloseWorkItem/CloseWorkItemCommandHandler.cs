@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Config;
@@ -10,7 +11,7 @@ using Ipm.Domain.Work;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.CloseWorkItem;
 
 internal sealed class CloseWorkItemCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog, TimeProvider time)
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog, TimeProvider time)
     : ICommandHandler<CloseWorkItemCommand, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(CloseWorkItemCommand command, CancellationToken cancellationToken)
@@ -67,6 +68,6 @@ internal sealed class CloseWorkItemCommandHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return item.ToResponse();
+        return item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

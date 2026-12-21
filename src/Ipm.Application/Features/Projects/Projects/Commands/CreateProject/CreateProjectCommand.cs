@@ -14,4 +14,6 @@ public sealed record CreateProjectCommand(
     Guid OwnerId,
     DateOnly StartDate,
     DateOnly EndDate,
-    Guid? TemplateId) : ICommand<ProjectResponse>;
+    Guid? TemplateId,
+    Guid? ParentId = null,
+    IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Fields = null) : ICommand<ProjectResponse>;

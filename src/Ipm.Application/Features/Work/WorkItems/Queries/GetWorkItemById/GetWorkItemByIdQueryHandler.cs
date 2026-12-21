@@ -1,13 +1,14 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Identity;
 
 namespace Ipm.Application.Features.Work.WorkItems.Queries.GetWorkItemById;
 
-internal sealed class GetWorkItemByIdQueryHandler(IApplicationDbContext db, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+internal sealed class GetWorkItemByIdQueryHandler(IApplicationDbContext db, IOrganizationSettings settings, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
     : IQueryHandler<GetWorkItemByIdQuery, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(GetWorkItemByIdQuery query, CancellationToken cancellationToken)
@@ -19,7 +20,8 @@ internal sealed class GetWorkItemByIdQueryHandler(IApplicationDbContext db, IUse
         }
 
         var (item, caller) = (guarded.Value.Item, guarded.Value.Caller);
-        var response = item.ToResponse();
+        var response = await item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays()).WithDetailsAsync(db, caller.UserId, cancellationToken); // spec 14
+        response = response with { AllowedToStatusIds = await TransitionRules.AllowedTargetsAsync(db, item, guarded.Value.Project, caller, cancellationToken) }; // spec 15 R13
 
         // Part 07 R13: the development indicator is for those who may see Git in the project.
         if (!caller.Can(Permissions.GitView, item.ProjectId))

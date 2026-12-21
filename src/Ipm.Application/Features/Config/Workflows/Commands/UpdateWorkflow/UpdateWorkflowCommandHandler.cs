@@ -37,6 +37,7 @@ internal sealed class UpdateWorkflowCommandHandler(IApplicationDbContext db, IUn
         }
 
         WorkflowChecks.EnsureDefinitionValid(workflow.Scope, command.StatusIds, command.InitialStatusId, command.Transitions); // R6 to R10
+        await WorkflowRuleChecks.EnsureAsync(db, workflow.Scope, command.Transitions, cancellationToken); // spec 15 R12
 
         var statuses = await WorkflowChecks.EnsureStatusesAsync(db, workflow.Scope, command.StatusIds, workflow.StatusIds, cancellationToken);
         if (statuses.IsFailure)

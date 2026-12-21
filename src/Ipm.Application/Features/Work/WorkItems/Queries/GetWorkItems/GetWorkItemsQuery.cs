@@ -31,4 +31,7 @@ public sealed record GetWorkItemsQuery(
     DateOnly? DueTo,
     string? Sort,
     bool Descending,
-    PageRequest Page) : IQuery<PagedList<WorkItemResponse>>;
+    PageRequest Page,
+    Guid? AccountableId = null,
+    Guid? VersionId = null,
+    bool WatchedByMe = false) : IQuery<PagedList<WorkItemResponse>>;

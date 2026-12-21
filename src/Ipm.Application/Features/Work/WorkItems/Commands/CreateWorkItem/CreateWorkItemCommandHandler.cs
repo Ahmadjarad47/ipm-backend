@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Projects.Projects.Common;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.CreateWorkItem;
 
 internal sealed class CreateWorkItemCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IWorkItemNumbering numbering, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog,
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IWorkItemNumbering numbering, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog,
     TimeProvider time)
     : ICommandHandler<CreateWorkItemCommand, WorkItemResponse>
 {
@@ -67,11 +68,16 @@ internal sealed class CreateWorkItemCommandHandler(
             }
         }
 
+        var planning = command.Planning ?? new WorkItemPlanning(null, null, null, null, null);
+        var planned = await WorkItemPlanningChecks.EnsureAsync(db, securityLog, caller, project, null, planning, cancellationToken); // spec 14
+        if (planned.IsFailure)
+        {
+            return planned.Error;
+        }
+
         var fields = await WorkItemChecks.EnsureFieldsAsync(db, type, command.Fields, null, cancellationToken); // R5
-        var category = await db.Statuses.AsNoTracking()
-            .Where(s => s.Id == workflow.InitialStatusId)
-            .Select(s => s.Category)
-            .SingleAsync(cancellationToken);
+        var initial = await db.Statuses.AsNoTracking().SingleAsync(s => s.Id == workflow.InitialStatusId, cancellationToken);
+        var category = initial.Category;
 
         var number = await numbering.NextAsync(project.Id, cancellationToken);
         var created = WorkItem.Create(
@@ -84,8 +90,20 @@ internal sealed class CreateWorkItemCommandHandler(
 
         // The status does not change (so no event is raised): a workflow that starts in a done status completes the item now (spec 12 R10).
         created.Value.MoveTo(workflow.InitialStatusId, category, time.GetUtcNow());
+
+        // Spec 14: the planning values, then the progress of the initial status when progress follows the status (R14).
+        var set = created.Value.SetPlanning(planning.AccountableId, planning.VersionId, planning.EstimateHours, planning.RemainingHours, planning.ProgressPercent);
+        if (set.IsFailure)
+        {
+            return set.Error;
+        }
+
+        await WorkItemProgress.ApplyStatusAsync(db, created.Value, initial, cancellationToken);
         db.WorkItems.Add(created.Value);
+
+        // Spec 14 R11: the author follows the new item.
+        db.WorkItemWatchers.Add(WorkItemWatcher.Create(created.Value.Id, caller.UserId, time.GetUtcNow(), caller.UserId));
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return created.Value.ToResponse();
+        return created.Value.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

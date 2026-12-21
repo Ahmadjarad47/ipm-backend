@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One-off importer from OpenProject into IPM (spec 14, "the move"). Not part of the solution and not shipped in the API image:
+    it is published on its own and run with the API's environment (connection string and Storage__*).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Ipm.OpenProjectImport</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="AWSSDK.S3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Ipm.Domain\Ipm.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

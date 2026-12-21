@@ -26,6 +26,12 @@ internal sealed class CreateStatusCommandHandler(IApplicationDbContext db, IUnit
             return StatusErrors.KeyTaken; // R1: unique inside the scope
         }
 
+        var progress = created.Value.SetProgressPercent(command.ProgressPercent); // spec 14 R14
+        if (progress.IsFailure)
+        {
+            return progress.Error;
+        }
+
         db.Statuses.Add(created.Value);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return created.Value.ToResponse();

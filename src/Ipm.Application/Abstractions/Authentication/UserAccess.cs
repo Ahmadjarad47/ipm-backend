@@ -18,6 +18,9 @@ public sealed record UserAccess(
     /// <summary>Project id to the permissions of the user project role there. A cached copy without it reads as no project permissions.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyList<string>> ProjectPermissions { get; init; } = new Dictionary<Guid, IReadOnlyList<string>>();
 
+    /// <summary>Spec 15 R12: project id to the project roles the user holds there (main and extra), for the role rules of workflow transitions.</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> ProjectRoles { get; init; } = new Dictionary<Guid, IReadOnlyList<Guid>>();
+
     /// <summary>Granted and not denied, in the order of <see cref="Granted"/>.</summary>
     [JsonIgnore]
     public IReadOnlyList<string> Effective => [.. Granted.Where(p => !Denied.Contains(p))];

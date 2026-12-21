@@ -6,6 +6,10 @@ public static class StatusErrors
 {
     public static readonly Error NotFound = Error.NotFound("Status.NotFound", "الحالة غير موجودة.");
 
+    /// <summary>Spec 14 R14.</summary>
+    public static readonly Error ProgressInvalid = Error.Validation(
+        "Status.ProgressInvalid", "نسبة الإنجاز للحالة بين 0 و100، وتُحدَّد لحالات الأعمال فقط.");
+
     /// <summary>R1.</summary>
     public static readonly Error KeyTaken = Error.Conflict("Status.KeyTaken", "يوجد حالة بنفس المفتاح في هذا النطاق.");
 

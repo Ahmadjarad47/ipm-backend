@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Common;
 using Ipm.Domain.Identity;
@@ -9,7 +10,7 @@ using Ipm.Domain.Work;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.TransitionWorkItem;
 
 internal sealed class TransitionWorkItemCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog, TimeProvider time)
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog, TimeProvider time)
     : ICommandHandler<TransitionWorkItemCommand, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(TransitionWorkItemCommand command, CancellationToken cancellationToken)
@@ -39,6 +40,6 @@ internal sealed class TransitionWorkItemCommandHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return item.ToResponse();
+        return item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

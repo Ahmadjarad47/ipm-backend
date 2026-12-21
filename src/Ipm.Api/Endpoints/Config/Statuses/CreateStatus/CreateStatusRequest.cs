@@ -10,4 +10,5 @@ public sealed record CreateStatusRequest(
     StatusCategory Category,
     StatusScope Scope,
     int? Order,
-    bool? Active);
+    bool? Active,
+    int? ProgressPercent = null);

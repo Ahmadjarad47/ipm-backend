@@ -11,4 +11,5 @@ public sealed record UpdateStatusRequest(
     int? Order,
     bool? Active,
     string? Key,
-    StatusScope? Scope);
+    StatusScope? Scope,
+    int? ProgressPercent = null);

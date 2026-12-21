@@ -12,4 +12,5 @@ public sealed record CreateStatusCommand(
     StatusCategory Category,
     StatusScope Scope,
     int Order,
-    bool Active) : ICommand<StatusResponse>;
+    bool Active,
+    int? ProgressPercent = null) : ICommand<StatusResponse>;

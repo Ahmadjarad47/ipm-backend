@@ -87,4 +87,45 @@ public interface IApplicationDbContext
     DbSet<DepartmentFile> DepartmentFiles { get; }
 
     DbSet<WorkItemAssignment> WorkItemAssignments { get; }
+
+    // Part 14: OpenProject parity (phase 1).
+    DbSet<ProjectVersion> ProjectVersions { get; }
+
+    DbSet<ProjectField> ProjectFields { get; }
+
+    DbSet<ProjectFieldSection> ProjectFieldSections { get; }
+
+    DbSet<WorkItemAttachment> WorkItemAttachments { get; }
+
+    DbSet<WorkItemWatcher> WorkItemWatchers { get; }
+
+    // Part 15: OpenProject parity (phase 2).
+    DbSet<TimeActivity> TimeActivities { get; }
+
+    DbSet<TimeEntry> TimeEntries { get; }
+
+    DbSet<CommentReaction> CommentReactions { get; }
+
+    DbSet<WorkItemHistoryEntry> WorkItemHistory { get; }
+
+    DbSet<ProjectHistoryEntry> ProjectHistory { get; }
+
+    DbSet<ProjectDepartment> ProjectDepartments { get; }
+
+    // Part 16: OpenProject parity (phase 3).
+    DbSet<Meeting> Meetings { get; }
+
+    DbSet<MeetingParticipant> MeetingParticipants { get; }
+
+    DbSet<MeetingAgendaItem> MeetingAgendaItems { get; }
+
+    DbSet<DocumentType> DocumentTypes { get; }
+
+    DbSet<Document> Documents { get; }
+
+    DbSet<DocumentAttachment> DocumentAttachments { get; }
+
+    DbSet<SavedView> SavedViews { get; }
+
+    DbSet<ProjectFavorite> ProjectFavorites { get; }
 }

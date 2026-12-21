@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Features.Approvals.Approvals.Common;
 using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Approvals;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Ipm.Application.Features.Work.WorkItems.Commands.UpdateWorkItem;
 
 internal sealed class UpdateWorkItemCommandHandler(
-    IApplicationDbContext db, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
+    IApplicationDbContext db, IOrganizationSettings settings, IUnitOfWork unitOfWork, IUserContext currentUser, IAccessService access, ISecurityEventLog securityLog)
     : ICommandHandler<UpdateWorkItemCommand, WorkItemResponse>
 {
     public async ValueTask<Result<WorkItemResponse>> Handle(UpdateWorkItemCommand command, CancellationToken cancellationToken)
@@ -119,6 +120,6 @@ internal sealed class UpdateWorkItemCommandHandler(
 
         await ApprovalSupersession.SupersedeAsync(db, ApprovalSubjectType.WorkItem, item.Id, changedFields, cancellationToken); // R11 of part 06
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return item.ToResponse();
+        return item.ToResponse((await settings.GetAsync(cancellationToken)).EffectiveWorkingDays());
     }
 }

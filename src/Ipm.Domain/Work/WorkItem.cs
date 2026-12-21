@@ -20,7 +20,7 @@ public sealed class WorkItem : AuditableEntity, IAuditSubject
 
 
     public const int TitleMaxLength = 200;
-    public const int DescriptionMaxLength = 20000;
+    public const int DescriptionMaxLength = 50000;
 
     private WorkItem() { }
 
@@ -56,6 +56,59 @@ public sealed class WorkItem : AuditableEntity, IAuditSubject
 
     /// <summary>When the item reached a status of the done category; null while it is in any other one (spec 12 R10).</summary>
     public DateTimeOffset? CompletedAt { get; private set; }
+
+    /// <summary>Spec 14 R10: the one person answerable for the item (OpenProject's «accountable»), apart from the assignees.</summary>
+    public Guid? AccountableId { get; private set; }
+
+    /// <summary>Spec 14 R17: the version (release) of the project the item is planned into.</summary>
+    public Guid? VersionId { get; private set; }
+
+    /// <summary>Spec 14 R13: the planned work in hours.</summary>
+    public decimal? EstimateHours { get; private set; }
+
+    /// <summary>Spec 14 R13: the work left in hours, never more than <see cref="EstimateHours"/>.</summary>
+    public decimal? RemainingHours { get; private set; }
+
+    /// <summary>Spec 14 R14: 0 to 100; typed by hand, or taken from the status when progress follows the status.</summary>
+    public int? ProgressPercent { get; private set; }
+
+    public const decimal MaxHours = 99999m;
+
+    /// <summary>
+    /// Spec 14 R10, R13, R14, R17: the planning values. Membership of the accountable, the version's project and status, and the progress
+    /// mode are checked by the handler; the shape of the numbers here.
+    /// </summary>
+    public Result SetPlanning(Guid? accountableId, Guid? versionId, decimal? estimateHours, decimal? remainingHours, int? progressPercent)
+    {
+        if (!ValidHours(estimateHours) || !ValidHours(remainingHours)
+            || (estimateHours is { } estimate && remainingHours is { } remaining && remaining > estimate))
+        {
+            return WorkItemErrors.HoursInvalid;
+        }
+
+        if (progressPercent is < 0 or > 100)
+        {
+            return WorkItemErrors.ProgressInvalid;
+        }
+
+        var previous = AccountableId;
+        AccountableId = accountableId;
+        if (accountableId is { } accountable && accountable != previous)
+        {
+            RaiseDomainEvent(new Ipm.Domain.Activity.Events.WorkItemAccountableChanged(Id, ProjectId, Ref, Title, accountable)); // spec 16 R12
+        }
+
+        VersionId = versionId;
+        EstimateHours = estimateHours is { } e ? decimal.Round(e, 2) : null;
+        RemainingHours = remainingHours is { } r ? decimal.Round(r, 2) : null;
+        ProgressPercent = progressPercent;
+        return Result.Success();
+    }
+
+    /// <summary>Spec 14 R14: when progress follows the status, every move sets it.</summary>
+    public void SetProgressFromStatus(int? percent) => ProgressPercent = percent ?? 0;
+
+    private static bool ValidHours(decimal? hours) => hours is null or (>= 0 and <= MaxHours);
 
     /// <summary>The ref of an item: the project code, a dash, and the number.</summary>
     public static string MakeRef(string projectCode, int number) => $"{projectCode}-{number}";

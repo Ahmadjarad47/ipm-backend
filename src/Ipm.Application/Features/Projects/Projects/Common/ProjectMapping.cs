@@ -14,10 +14,18 @@ internal static class ProjectMapping
         project.StartDate,
         project.EndDate,
         project.IsArchived,
-        [.. project.Members.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => new ProjectMemberResponse(m.UserId, m.RoleId))],
+        [.. project.Members.OrderBy(m => m.CreatedAt).ThenBy(m => m.Id).Select(m => new ProjectMemberResponse(m.UserId, m.RoleId, m.ExtraRoleIds, m.ViaDepartmentId))],
         project.AllowedTypeIds,
         project.DefaultTypeId,
         project.WorkflowOverrides.ToDictionary(o => o.TypeId, o => o.WorkflowId),
         project.Version,
-        RefPattern: project.RefPattern);
+        RefPattern: project.RefPattern,
+        ParentId: project.ParentId,
+        Children: [],
+        Fields: project.Fields,
+        Health: project.Health,
+        HealthNote: project.HealthNote,
+        HealthUpdatedAt: project.HealthUpdatedAt,
+        HealthUpdatedBy: project.HealthUpdatedBy,
+        Departments: [.. project.Departments.OrderBy(d => d.CreatedAt).Select(d => new ProjectDepartmentResponse(d.DepartmentId, d.RoleId))]);
 }

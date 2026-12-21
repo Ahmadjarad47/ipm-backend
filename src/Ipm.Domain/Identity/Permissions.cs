@@ -1,7 +1,7 @@
 namespace Ipm.Domain.Identity;
 
 /// <summary>
-/// The 48 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
+/// The 57 permission keys of the system, identical to the front end's <c>PERMISSION_GROUPS</c> (SRS §2.3).
 /// They are code, not data: every endpoint names the one it needs; who holds them is configured through roles.
 /// Adding a key here gives it to the built-in <c>system_admin</c> role at the next start (the seeder syncs it).
 /// </summary>
@@ -67,6 +67,33 @@ public static class Permissions
     public const string StructureManage = "structure.manage";
     public const string StructureUpload = "structure.upload";
 
+    /// <summary>Spec 14.8: create, change and delete the versions of a project.</summary>
+    public const string VersionsManage = "versions.manage";
+
+    /// <summary>Spec 15.1: log your own time, see and change your own entries.</summary>
+    public const string TimeLog = "time.log";
+
+    /// <summary>Spec 15.1: see everyone's time in the project.</summary>
+    public const string TimeView = "time.view";
+
+    /// <summary>Spec 15.1: log, change and delete other people's time.</summary>
+    public const string TimeManage = "time.manage";
+
+    /// <summary>Spec 16.1: see the meetings of the project (an invited person always sees their meeting).</summary>
+    public const string MeetingsView = "meetings.view";
+
+    /// <summary>Spec 16.1: create, change, close and delete meetings, their participants and agenda.</summary>
+    public const string MeetingsManage = "meetings.manage";
+
+    /// <summary>Spec 16.2: see the documents of the project and download their files.</summary>
+    public const string DocumentsView = "documents.view";
+
+    /// <summary>Spec 16.2: create, change and delete documents and their files.</summary>
+    public const string DocumentsManage = "documents.manage";
+
+    /// <summary>Spec 16.3: save a public view (for the project, or for everyone when held system-wide).</summary>
+    public const string ViewsPublish = "views.publish";
+
     public static readonly IReadOnlyList<PermissionGroup> Groups =
     [
         Group("projects", "المشاريع",
@@ -74,13 +101,24 @@ public static class Permissions
             (ProjectsCreate, "إنشاء مشاريع جديدة"),
             (ProjectsEdit, "تعديل بيانات المشروع وإعداداته"),
             (ProjectsArchive, "أرشفة المشروع واستعادته"),
-            (ProjectsMembersManage, "إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم")),
+            (ProjectsMembersManage, "إضافة أعضاء المشروع وتغيير أدوارهم وإزالتهم"),
+            (VersionsManage, "إدارة إصدارات المشروع: إنشاؤها وتعديلها وحذفها")),
+        Group("time", "الوقت",
+            (TimeLog, "تسجيل وقتك على الأعمال وتعديل سجلاتك"),
+            (TimeView, "عرض وقت جميع أعضاء المشروع"),
+            (TimeManage, "تسجيل وقت الآخرين وتعديله وحذفه")),
         Group("tasks", "المهام",
             (TasksView, "عرض الأعمال"),
             (TasksCreate, "إنشاء أعمال جديدة"),
             (TasksEdit, "تعديل بيانات الأعمال"),
             (TasksAssign, "تكليف الأعضاء بالأعمال"),
-            (TasksDelete, "أرشفة الأعمال")),
+            (TasksDelete, "أرشفة الأعمال"),
+            (ViewsPublish, "حفظ عروض عامة لأعضاء المشروع أو للجميع")),
+        Group("meetings", "الاجتماعات والمستندات",
+            (MeetingsView, "عرض اجتماعات المشروع"),
+            (MeetingsManage, "إدارة الاجتماعات: إنشاؤها وتعديلها وإغلاقها وحذفها والمدعوون وجدول الأعمال"),
+            (DocumentsView, "عرض مستندات المشروع وتنزيل مرفقاتها"),
+            (DocumentsManage, "إدارة المستندات: إنشاؤها وتعديلها وحذفها ومرفقاتها")),
         Group("workflow", "سير العمل",
             (StatusesManage, "إدارة الحالات: إنشاؤها وتعديلها وتعطيلها"),
             (WorkflowsManage, "إدارة مسارات العمل والانتقالات المسموحة"),

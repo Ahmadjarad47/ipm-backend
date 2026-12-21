@@ -10,10 +10,17 @@ namespace Ipm.Domain.Config;
 /// <param name="RequiresAssignee">The work item must have an assignee (work item workflows only).</param>
 /// <param name="RequiresApproval">An approved request must exist for the move.</param>
 /// <param name="BlockedByOpenDependencies">Refused while an open "blocks" dependency exists (work item workflows only).</param>
+/// <param name="Rules">Spec 15 R12: the project roles (and conditions) allowed to take it; empty or null for everyone.</param>
 public sealed record WorkflowTransition(
     Guid FromStatusId,
     Guid ToStatusId,
     string? Permission,
     bool RequiresAssignee,
     bool RequiresApproval,
-    bool BlockedByOpenDependencies);
+    bool BlockedByOpenDependencies,
+    IReadOnlyList<TransitionRule>? Rules = null)
+{
+    /// <summary>Spec 15 R12: no rules means anyone with <c>workflow.transition</c> may take it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsRestricted => Rules is { Count: > 0 };
+}

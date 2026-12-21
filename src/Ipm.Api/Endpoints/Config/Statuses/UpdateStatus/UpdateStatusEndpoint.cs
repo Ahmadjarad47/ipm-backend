@@ -16,7 +16,7 @@ internal sealed class UpdateStatusEndpoint : IEndpoint
                 }
 
                 return (await sender.Send(
-                        new UpdateStatusCommand(id, r.Key, r.Scope, r.Name, r.Description ?? string.Empty, r.Color, r.Category, r.Order, r.Active, version), ct))
+                        new UpdateStatusCommand(id, r.Key, r.Scope, r.Name, r.Description ?? string.Empty, r.Color, r.Category, r.Order, r.Active, version, r.ProgressPercent), ct))
                     .ToETagResult(http.Response, s => s.Version);
             })
             .RequireAuthorization(Permissions.StatusesManage)

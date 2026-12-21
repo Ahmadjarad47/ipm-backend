@@ -15,7 +15,7 @@ internal sealed class CommentConfiguration : IEntityTypeConfiguration<Comment>
         builder.ToTable("comments", Schemas.Work, t => t.HasCheckConstraint("ck_comments_subject_type", $"subject_type IN ({subjects})"));
         builder.HasKey(c => c.Id);
         builder.Property(c => c.SubjectType).HasConversion<KebabCaseEnumConverter<CommentSubjectType>>().HasMaxLength(16);
-        builder.Property(c => c.Body).HasMaxLength(Comment.BodyMaxLength);
+        builder.Property(c => c.Body).HasMaxLength(Comment.StoredBodyMaxLength);
         builder.Property(c => c.Revisions).HasJsonbList();
         builder.Property(c => c.MentionedUserIds).HasColumnName("mentioned_user_ids");
 

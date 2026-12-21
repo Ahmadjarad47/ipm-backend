@@ -1,5 +1,6 @@
 using Ipm.Api.Infrastructure;
 using Ipm.Application.Features.Work.WorkItems.Commands.CreateWorkItem;
+using Ipm.Application.Features.Work.WorkItems.Common;
 using Ipm.Domain.Work;
 using Mediator;
 
@@ -12,7 +13,8 @@ internal sealed class CreateWorkItemEndpoint : IEndpoint
                 (await sender.Send(
                     new CreateWorkItemCommand(
                         r.ProjectId, r.TypeId, r.Title, r.Description ?? string.Empty, r.Priority ?? Priority.Medium, r.StartDate, r.DueDate,
-                        r.AssigneeIds ?? [], r.ParentId, r.Fields, r.AssigneeDepartments), ct))
+                        r.AssigneeIds ?? [], r.ParentId, r.Fields, r.AssigneeDepartments,
+                        new WorkItemPlanning(r.AccountableId, r.VersionId, r.EstimateHours, r.RemainingHours, r.ProgressPercent)), ct))
                     .ToCreatedETagResult(response, i => i.Version, i => $"/api/v1/work-items/{i.Id}"))
             .WithTags(WorkTags.WorkItems)
             .WithSummary("إنشاء عمل")

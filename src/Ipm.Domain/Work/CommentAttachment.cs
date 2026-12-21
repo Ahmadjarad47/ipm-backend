@@ -33,6 +33,13 @@ public sealed class CommentAttachment : AuditableEntity, IAuditSubject
         ["xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         ["pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         ["zip"] = "application/zip",
+        ["mp4"] = "video/mp4",
+        ["webm"] = "video/webm",
+        ["doc"] = "application/msword",
+        ["xls"] = "application/vnd.ms-excel",
+        ["ppt"] = "application/vnd.ms-powerpoint",
+        ["rar"] = "application/vnd.rar",
+        ["7z"] = "application/x-7z-compressed",
     };
 
     /// <summary>R9: the only types that may open in the browser. Never svg.</summary>

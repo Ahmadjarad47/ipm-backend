@@ -48,7 +48,7 @@ internal static class ProjectGuard
         }
 
         var projects = track ? db.Projects.AsQueryable() : db.Projects.AsNoTracking();
-        var project = await projects.Include(p => p.Members).SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken);
+        var project = await projects.Include(p => p.Members).Include(p => p.Departments).SingleOrDefaultAsync(p => p.Id == projectId, cancellationToken);
 
         // Not there, or not visible to the caller: the same answer, so a hidden project cannot be probed for.
         if (project is null || !caller.Value.Can(Permissions.ProjectsView, projectId))

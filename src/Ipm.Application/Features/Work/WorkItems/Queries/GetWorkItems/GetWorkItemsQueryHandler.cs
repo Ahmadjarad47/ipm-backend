@@ -1,6 +1,7 @@
 using Ipm.Application.Abstractions.Authentication;
 using Ipm.Application.Abstractions.Data;
 using Ipm.Application.Abstractions.Messaging;
+using Ipm.Application.Abstractions.Settings;
 using Ipm.Application.Common;
 using Ipm.Application.Common.Pagination;
 using Ipm.Application.Features.Identity.Common;
@@ -13,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ipm.Application.Features.Work.WorkItems.Queries.GetWorkItems;
 
-internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IUserContext currentUser, IAccessService access, TimeProvider time)
+internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IOrganizationSettings settings, IUserContext currentUser, IAccessService access, TimeProvider time)
     : IQueryHandler<GetWorkItemsQuery, PagedList<WorkItemResponse>>
 {
     public async ValueTask<Result<PagedList<WorkItemResponse>>> Handle(GetWorkItemsQuery query, CancellationToken cancellationToken)
@@ -31,12 +32,30 @@ internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IUserCo
 
         items = Filter(items, query, RiyadhClock.Today(time));
 
+        // Spec 14: accountable, version and «what I follow».
+        if (query.AccountableId is { } accountableId)
+        {
+            items = items.Where(i => i.AccountableId == accountableId);
+        }
+
+        if (query.VersionId is { } versionId)
+        {
+            items = items.Where(i => i.VersionId == versionId);
+        }
+
+        if (query.WatchedByMe)
+        {
+            var me = caller.Value.UserId;
+            items = items.Where(i => db.WorkItemWatchers.Any(w => w.WorkItemId == i.Id && w.UserId == me));
+        }
+
         var total = await items.CountAsync(cancellationToken);
         var rows = await Sort(items, query).Skip(query.Page.Skip).Take(query.Page.Take).ToListAsync(cancellationToken);
         // Part 07 R13: the development indicator, only for the projects where the caller may see Git.
         var withGit = rows.Where(i => caller.Value.Can(Permissions.GitView, i.ProjectId)).ToList();
         var dev = await DevIndicators.LoadAsync(db, withGit, cancellationToken);
-        return new PagedList<WorkItemResponse>([.. rows.Select(i => dev.TryGetValue(i.Id, out var d) ? i.ToResponse() with { Dev = d } : i.ToResponse())], Math.Max(query.Page.Page, 1), query.Page.Take, total);
+        var workingDays = (await settings.GetAsync(cancellationToken)).EffectiveWorkingDays(); // spec 16 R13
+        return new PagedList<WorkItemResponse>([.. rows.Select(i => dev.TryGetValue(i.Id, out var d) ? i.ToResponse(workingDays) with { Dev = d } : i.ToResponse(workingDays))], Math.Max(query.Page.Page, 1), query.Page.Take, total);
     }
 
     private IQueryable<WorkItem> Filter(IQueryable<WorkItem> items, GetWorkItemsQuery query, DateOnly today)
@@ -180,6 +199,7 @@ internal sealed class GetWorkItemsQueryHandler(IApplicationDbContext db, IUserCo
                 ? items.OrderByDescending(i => db.WorkItemTypes.Where(t => t.Id == i.TypeId).Select(t => t.SortOrder).FirstOrDefault())
                 : items.OrderBy(i => db.WorkItemTypes.Where(t => t.Id == i.TypeId).Select(t => t.SortOrder).FirstOrDefault()),
             "createdat" => d ? items.OrderByDescending(i => i.CreatedAt) : items.OrderBy(i => i.CreatedAt),
+            "progress" => d ? items.OrderByDescending(i => i.ProgressPercent) : items.OrderBy(i => i.ProgressPercent),
             _ => d ? items.OrderByDescending(i => i.Ref) : items.OrderBy(i => i.Ref),
         };
 

@@ -33,11 +33,14 @@ internal sealed class GetWorkItemsEndpoint : IEndpoint
                     string? sort = null,
                     bool desc = false,
                     int page = 1,
-                    int pageSize = 50) =>
+                    int pageSize = 50,
+                    Guid? accountableId = null,
+                    Guid? versionId = null,
+                    bool watchedByMe = false) =>
                 (await sender.Send(
                     new GetWorkItemsQuery(
                         projectId, ListParameter.Guids(typeId, "typeId"), ListParameter.Guids(statusId, "statusId"), ListParameter.Words(priority), ListParameter.Guids(assigneeId, "assigneeId"), unassigned, parentId, hasChildren, hasDependency, unblocked, blockedBy, blocking, q, overdue, includeArchived,
-                        createdFrom, createdTo, dueFrom, dueTo, sort, desc, new PageRequest(page, pageSize)), ct))
+                        createdFrom, createdTo, dueFrom, dueTo, sort, desc, new PageRequest(page, pageSize), accountableId, versionId, watchedByMe), ct))
                     .ToHttpResult())
             .WithTags(WorkTags.WorkItems)
             .WithSummary("الأعمال بالمشاريع التي تراها مع الفلاتر والترقيم")

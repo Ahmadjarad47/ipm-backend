@@ -23,4 +23,10 @@ public interface IAuditFeed
     /// <summary>Spec 05d R10: a download of a comment attachment is an event of the log (who, the project, the comment, the file). The work item is the comment's, when it is on one.</summary>
     Task RecordCommentAttachmentDownloadAsync(
         Guid? userId, Guid projectId, Guid? workItemId, Guid commentId, Guid attachmentId, string fileName, CancellationToken cancellationToken);
+
+    /// <summary>Spec 14 R8: a download of a work item attachment is an event of the log.</summary>
+    Task RecordWorkItemAttachmentDownloadAsync(Guid? userId, Guid projectId, Guid workItemId, Guid attachmentId, string fileName, CancellationToken cancellationToken);
+
+    /// <summary>Spec 16 R7: a download of a document file is an event of the log, like a work item file.</summary>
+    Task RecordDocumentAttachmentDownloadAsync(Guid? userId, Guid projectId, Guid documentId, Guid attachmentId, string fileName, CancellationToken cancellationToken);
 }

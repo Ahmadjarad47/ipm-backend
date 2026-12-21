@@ -70,6 +70,12 @@ internal sealed class UpdateStatusCommandHandler(IApplicationDbContext db, IUnit
         }
 
         status.Update(command.Name, command.Description, command.Color, command.Category, command.Order ?? status.SortOrder, active);
+        var progress = status.SetProgressPercent(command.ProgressPercent); // spec 14 R14
+        if (progress.IsFailure)
+        {
+            return progress.Error;
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return status.ToResponse();
     }

@@ -1,0 +1,216 @@
+### الجزء 14: مطابقة OpenProject — المرحلة 1
+### يشتغل مباشرة من VS Code (REST Client) أو Rider أو Visual Studio.
+### شغّل أول طلب (login) وبعدها كل الطلبات بتاخد التوكن لحالها. حساب التطوير: admin / Admin12345
+### المرفقات بتحتاج خدمة التخزين شغّالة (docker compose up -d storage). الكتابة على مورد له ETag بتحتاج If-Match: انسخ ETag من رد القراءة.
+
+@host = http://localhost:8080
+@api = {{host}}/api/v1
+
+### تسجيل الدخول
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "username": "admin", "password": "Admin12345" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### مراجع
+# @name projects
+GET {{api}}/projects?sort=code&pageSize=2
+Authorization: Bearer {{token}}
+
+###
+@projectId = {{projects.response.body.$.items[0].id}}
+@otherProjectId = {{projects.response.body.$.items[1].id}}
+
+###
+# @name items
+GET {{api}}/work-items?projectId={{projectId}}&sort=ref&pageSize=2
+Authorization: Bearer {{token}}
+
+###
+@itemId = {{items.response.body.$.items[0].id}}
+
+### ───── 14.1 المشاريع الفرعية ─────
+
+### المشروع مع أبيه وأبنائه (خذ الـ ETag من الرد)
+# @name project
+GET {{api}}/projects/{{otherProjectId}}
+Authorization: Bearer {{token}}
+
+### اجعل المشروع الثاني فرعياً تحت الأول (If-Match)
+PUT {{api}}/projects/{{otherProjectId}}/parent
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{project.response.headers.ETag}}
+
+{ "parentId": "{{projectId}}" }
+
+### المشاريع الفرعية لمشروع، أو الرئيسية فقط
+GET {{api}}/projects?parentId={{projectId}}
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/projects?topLevel=true
+Authorization: Bearer {{token}}
+
+### ───── 14.2 حقول المشروع ─────
+
+### الأقسام والحقول
+GET {{api}}/project-fields
+Authorization: Bearer {{token}}
+
+### قسم جديد
+POST {{api}}/project-field-sections
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "معلومات المشروع", "sortOrder": 1, "active": true }
+
+### حقل اختيار متعدد
+POST {{api}}/project-fields
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "key": "departments", "label": "الأقسام", "type": "select", "multiple": true, "required": false, "sortOrder": 1,
+  "options": [ { "value": "gis", "label": "GIS" }, { "value": "full_stack", "label": "Full Stack" } ]
+}
+
+### حقل تاريخ
+POST {{api}}/project-fields
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "key": "target_date", "label": "تاريخ الإنجاز المستهدف", "type": "date", "sortOrder": 2 }
+
+### تعبئة قيم الحقول (If-Match: ETag المشروع)
+# @name project2
+GET {{api}}/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/projects/{{projectId}}/fields
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{project2.response.headers.ETag}}
+
+{ "fields": { "departments": ["gis", "full_stack"], "target_date": "2026-10-01" } }
+
+### ───── 14.3 حالة سير المشروع ─────
+# @name project3
+GET {{api}}/projects/{{projectId}}
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/projects/{{projectId}}/health
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{project3.response.headers.ETag}}
+
+{ "health": "at-risk", "note": "تأخر توريد القطع" }
+
+### ───── 14.8 الإصدارات ─────
+
+###
+# @name version
+POST {{api}}/projects/{{projectId}}/versions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "1.0.4", "dueDate": "2026-12-31", "status": "open" }
+
+###
+@versionId = {{version.response.body.id}}
+
+###
+GET {{api}}/projects/{{projectId}}/versions
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/versions/{{versionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{version.response.headers.ETag}}
+
+{ "name": "1.0.4", "description": "إصدار تجريبي", "status": "locked" }
+
+### ───── 14.5 + 14.7 المسؤول والإصدار والساعات ─────
+# @name item
+GET {{api}}/work-items/{{itemId}}
+Authorization: Bearer {{token}}
+
+###
+PUT {{api}}/work-items/{{itemId}}/planning
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{item.response.headers.ETag}}
+
+{ "accountableId": null, "versionId": null, "estimateHours": 12.5, "remainingHours": 4, "progressPercent": 60 }
+
+### الفلاتر الجديدة
+GET {{api}}/work-items?projectId={{projectId}}&versionId={{versionId}}&sort=progress
+Authorization: Bearer {{token}}
+
+### ───── 14.6 المتابعون ─────
+POST {{api}}/work-items/{{itemId}}/watch
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/work-items/{{itemId}}/watchers
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/work-items?watchedByMe=true
+Authorization: Bearer {{token}}
+
+###
+DELETE {{api}}/work-items/{{itemId}}/watch
+Authorization: Bearer {{token}}
+
+### ───── 14.4 مرفقات العمل ─────
+# @name upload
+POST {{api}}/work-items/{{itemId}}/attachments
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ipm
+
+--ipm
+Content-Disposition: form-data; name="description"
+
+ملف تجريبي
+--ipm
+Content-Disposition: form-data; name="files"; filename="ملاحظات.txt"
+Content-Type: text/plain
+
+نص الملف
+--ipm--
+
+###
+@attachmentId = {{upload.response.body.$[0].id}}
+
+###
+GET {{api}}/work-items/{{itemId}}/attachments
+Authorization: Bearer {{token}}
+
+###
+GET {{api}}/work-items/{{itemId}}/attachments/{{attachmentId}}
+Authorization: Bearer {{token}}
+
+###
+DELETE {{api}}/work-items/{{itemId}}/attachments/{{attachmentId}}
+Authorization: Bearer {{token}}
+
+### ───── الإعدادات: نسبة الإنجاز حسب الحالة ─────
+# @name settings
+GET {{api}}/settings
+Authorization: Bearer {{token}}
+
+###
+PATCH {{api}}/settings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+If-Match: {{settings.response.headers.ETag}}
+
+{ "progressMode": "status" }

@@ -15,6 +15,9 @@ public sealed class Comment : AuditableEntity, IAuditSubject
 
     public const int BodyMaxLength = 5000;
 
+    /// <summary>The column holds more than a new comment may have: comments imported from OpenProject reach 50,000 characters (spec 14).</summary>
+    public const int StoredBodyMaxLength = 50000;
+
     private Comment() { }
 
     private Comment(Guid id) : base(id) { }
@@ -51,6 +54,9 @@ public sealed class Comment : AuditableEntity, IAuditSubject
         {
             comment.RaiseDomainEvent(new Ipm.Domain.Activity.Events.CommentMentioned(comment.Id, subjectType, subjectId, comment.MentionedUserIds, Preview(text)));
         }
+
+        // Spec 14 R12: the watchers of a work item hear about every new comment.
+        comment.RaiseDomainEvent(new Ipm.Domain.Activity.Events.CommentAdded(comment.Id, subjectType, subjectId, authorId, comment.MentionedUserIds, Preview(text)));
 
         return comment;
     }
